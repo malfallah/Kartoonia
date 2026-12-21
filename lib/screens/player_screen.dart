@@ -241,7 +241,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       await _openAndWait(pick.url, pick.headers, budget);
       if (id != _reqId || !mounted) return;
 
-      setState(() => _loading = false);
+      // The live views only pass events once the new media is marked live,
+      // but libmpv reports "playing" while the media is still opening, so
+      // that first event is dropped and never repeats. Read the real state
+      // now; otherwise the screen believes it is paused (play icon showing,
+      // controls never auto-hide).
+      final st = _player.state;
+      _pos.value = st.position;
+      setState(() {
+        _loading = false;
+        _playing = st.playing;
+        if (st.duration > Duration.zero) _duration = st.duration;
+      });
       // Playback is live — apply the saved-progress seek now. (The duration
       // stream listener can't do it: it also sees the previous media's stale
       // duration while the shared player is being swapped.)
