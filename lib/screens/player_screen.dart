@@ -96,6 +96,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   // Set when a load succeeds; the resume seek runs on the first real
   // position tick after that (see [_subscribe]).
   bool _restorePending = false;
+  int _seeksAtLoad = 0; // [_userSeeks] when the pending resume was armed
   // Bumped by every user seek, so the resume check never undoes one.
   int _userSeeks = 0;
   bool _ended = false;
@@ -171,9 +172,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         // (seen on a TV: position read 2:18, playback carried on from 0:01).
         if (_restorePending &&
             !_loading &&
+            _duration > Duration.zero &&
             pos > const Duration(milliseconds: 500)) {
           _restorePending = false;
-          _maybeRestore();
+          if (_userSeeks != _seeksAtLoad) {
+            _restored = true; // the user already moved it; keep their spot
+          } else {
+            _maybeRestore();
+          }
         }
         _maybeStartAutoNext();
       }),
@@ -274,6 +280,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // Playback is live: the saved-progress seek runs on the first real
       // position tick (see [_subscribe]).
       _restorePending = true;
+      _seeksAtLoad = _userSeeks;
       _retry = 0;
       _autoRetries = 0;
       // Re-arm the auto-hide timer now that playback is actually ready. Without
