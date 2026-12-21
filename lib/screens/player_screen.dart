@@ -461,7 +461,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   void _saveProgress() {
-    if (_duration.inSeconds <= 0) return;
+    // Until the resume step has run, the position is still ~0:00; saving it
+    // would overwrite the user's saved spot before it is read (seen on a TV:
+    // the 5 s save timer fired first and Resume then started from 0:00).
+    if (_duration.inSeconds <= 0 || !_restored) return;
     ref.read(storageProvider).saveProgress(ProgressEntry(
           itemId: widget.args.itemId,
           episodeUrl: _pageUrl,
