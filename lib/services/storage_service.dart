@@ -113,7 +113,11 @@ class StorageService {
     final map = _readProgress();
     map[entry.episodeUrl] = entry;
     if (map.length > maxProgressEntries) {
-      final oldest = map.values.toList()
+      // Never evict the entry just saved, even if the box's clock is behind
+      // the stored timestamps (cheap sticks can boot at 1970 before NTP).
+      final oldest = map.values
+          .where((e) => e.episodeUrl != entry.episodeUrl)
+          .toList()
         ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
       for (final e in oldest.take(map.length - maxProgressEntries)) {
         map.remove(e.episodeUrl);

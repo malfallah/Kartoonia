@@ -57,7 +57,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   String _genreLine(ContentItem s) =>
-      s.genres.take(2).map(translateGenre).join(' · ');
+      s.genres.take(2).map((g) => translateGenre(context, g)).join(' · ');
 
   /// The WCOFlix home rows (below the hero).
   List<Widget> _wcoflixRows(BuildContext context, Map<String, String> t) {
@@ -355,7 +355,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // already fame-sorted + memoized in CatalogService), shuffled daily.
     for (final entry in catalog.genreRows()) {
       rows.add(ContentRow(
-        title: translateGenre(entry.key),
+        title: translateGenre(context, entry.key),
         count: entry.value.length,
         cards: [
           for (final i in dailyShuffled(

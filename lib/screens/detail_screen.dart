@@ -180,7 +180,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       chips.add(_typeChiplet(t['movie']!));
     }
 
-    final genreLine = item.genres.map(translateGenre).join(' · ');
+    final genreLine = item.genres.map((g) => translateGenre(context, g)).join(' · ');
 
     return ScreenShell(
       current: '',

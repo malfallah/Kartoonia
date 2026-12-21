@@ -334,21 +334,36 @@ class Top10Card extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Transform.translate(
-                  offset: const Offset(34, 0), // overlap the poster
-                  child: Text(
-                    '$rank',
-                    style: TextStyle(
-                      fontFamily: Fonts.display,
-                      fontWeight: FontWeight.w700,
-                      fontSize: Dims.top10RankSize,
-                      height: 0.72,
-                      foreground: Paint()
-                        ..style = PaintingStyle.stroke
-                        ..strokeWidth = 5
-                        ..color = focused
-                            ? Colors.white
-                            : const Color(0xA6ADB8E0),
+                // The numeral fills the space beside the poster and shrinks
+                // to fit there ("10" is wider than one digit), nudged toward
+                // the poster so it overlaps it in either text direction.
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    child: Transform.translate(
+                      offset: Offset(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? -34
+                              : 34,
+                          0),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$rank',
+                          style: TextStyle(
+                            fontFamily: Fonts.display,
+                            fontWeight: FontWeight.w700,
+                            fontSize: Dims.top10RankSize,
+                            height: 0.72,
+                            foreground: Paint()
+                              ..style = PaintingStyle.stroke
+                              ..strokeWidth = 5
+                              ..color = focused
+                                  ? Colors.white
+                                  : const Color(0xA6ADB8E0),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

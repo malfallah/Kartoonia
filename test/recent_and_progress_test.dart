@@ -88,4 +88,27 @@ void main() {
     expect(s.getProgress('u5'), isNotNull);
     expect(s.getProgress('u${n - 1}'), isNotNull, reason: 'newest is kept');
   });
+
+  test('progress cap never evicts the entry just saved', () async {
+    final s = await StorageService.create();
+    for (var i = 0; i < StorageService.maxProgressEntries; i++) {
+      await s.saveProgress(ProgressEntry(
+          itemId: 'show$i',
+          episodeUrl: 'u$i',
+          episodeNumber: 1,
+          currentTime: 10,
+          duration: 100,
+          updatedAt: 1000 + i));
+    }
+    // A clock that is behind every stored entry.
+    await s.saveProgress(const ProgressEntry(
+        itemId: 'late',
+        episodeUrl: 'late',
+        episodeNumber: 1,
+        currentTime: 10,
+        duration: 100,
+        updatedAt: 1));
+    expect(s.getProgress('late'), isNotNull);
+    expect(s.getProgress('u0'), isNull);
+  });
 }

@@ -171,7 +171,7 @@ class BrowseScreen extends ConsumerWidget {
         final byFame = entry.value.toList()
           ..sort((a, b) => b.fameScore.compareTo(a.fameScore));
         rows.add(ContentRow(
-          title: translateGenre(entry.key),
+          title: translateGenre(context, entry.key),
           count: entry.value.length,
           cards: [
             for (final i in dailyShuffled(byFame.take(24).toList(),
@@ -194,7 +194,7 @@ class BrowseScreen extends ConsumerWidget {
         (isMyList || sectioned) ? typeItems.length : shown.length;
 
     // Chip label for the filter button: the active genre (if any).
-    final activeFilterLabel = category != null ? translateGenre(category) : '';
+    final activeFilterLabel = category != null ? translateGenre(context, category) : '';
 
     return ScreenShell(
       current: _navKey(),
@@ -368,7 +368,7 @@ class BrowseScreen extends ConsumerWidget {
                           ),
                           for (final g in genres)
                             SelectableChip(
-                              label: translateGenre(g),
+                              label: translateGenre(context, g),
                               selected: current == g,
                               onPressed: () {
                                 ref
