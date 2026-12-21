@@ -2,6 +2,7 @@ import '../models/catalog_source.dart';
 import '../models/content_item.dart';
 import '../models/library_mode.dart';
 import 'catalog_loader.dart';
+import 'device_perf.dart';
 import 'fame_ranking.dart';
 
 /// The merged Arabic library: Arabic Toons + Stardima + Carateen, loaded from
@@ -78,19 +79,24 @@ class CatalogService {
 
   /// [loadMerged], but populating THIS instance — so the app can hand an
   /// [CatalogService.empty] service to the UI immediately and fill it once the
-  /// background parse lands. All heavy work (I/O, JSON decode, model build)
-  /// happens off the UI isolate; sources load sequentially ON PURPOSE — two
-  /// catalogs decoding at once doubles peak memory, which a 1 GB TV box
-  /// can't afford.
+  /// background parse lands. The JSON decode and model build happen off the UI
+  /// isolate. The three catalogs parse in parallel (one isolate each), except
+  /// on low-RAM boxes where decoding them at once would spike peak memory.
   Future<void> loadMergedInPlace() async {
-    // Arabic Toons (legacy schema). Loads the freshest valid data: a cached
-    // GitHub download when present, else the bundled asset.
-    final at = await loadCatalogModels(CatalogSource.arabicToons);
+    const sources = [
+      CatalogSource.arabicToons,
+      CatalogSource.stardima,
+      CatalogSource.carateen,
+    ];
+    final List<ParsedCatalog> parsed;
+    if (DevicePerf.lowSpec) {
+      parsed = [for (final s in sources) await loadCatalogModels(s)];
+    } else {
+      parsed = await Future.wait(sources.map(loadCatalogModels));
+    }
+    final [at, st, car] = parsed;
     final atShows = at.shows;
     final atMovies = at.movies;
-
-    // Stardima (adapter).
-    final st = await loadCatalogModels(CatalogSource.stardima);
     final stShows = st.shows;
     final stMovies = st.movies;
     final svc = this;
@@ -158,7 +164,6 @@ class CatalogService {
     // the merged Arabic library — a match becomes a "watch via Carateen"
     // alternate on that title; an un-matched carateen title ENRICHES the library
     // as a new card. (Carateen has no TMDB ids, so we match on normalized title.)
-    final car = await loadCatalogModels(CatalogSource.carateen);
     final byTitle = <String, ContentItem>{};
     for (final i in svc.all) {
       final k = _titleKey(i.title);

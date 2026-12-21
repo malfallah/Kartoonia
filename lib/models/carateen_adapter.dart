@@ -1,7 +1,7 @@
 import 'catalog_source.dart';
 import 'content_item.dart';
 
-/// Adapts `carateen_catalog.json` (produced by `tool/carateen_scrape.py`) into
+/// Adapts `carateen_catalog.json` (produced by `scripts/carateen_scrape.py`) into
 /// the app's normalized [ContentItem] model, exactly like [StardimaAdapter].
 ///
 /// carateen items carry:
@@ -48,7 +48,6 @@ class CarateenAdapter {
         description: _str(raw['description']) ?? '',
         tmdb: _tmdb(raw),
         pageUrl: _str(raw['play_url']) ?? '',
-        servers: const [],
         source: CatalogSource.carateen,
       );
 
@@ -71,7 +70,6 @@ class CarateenAdapter {
           episodeTitle: _str(em['title']) ?? '',
           // episodeUrl carries the play_url the resolver consumes.
           episodeUrl: _str(em['play_url']) ?? '',
-          servers: const [],
           seasonNumber: n,
         ));
       }

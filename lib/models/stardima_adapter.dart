@@ -65,7 +65,6 @@ class StardimaAdapter {
         tmdb: _tmdb(raw),
         // pageUrl carries the play_url to resolve at playback time.
         pageUrl: _str(raw['play_url']) ?? '',
-        servers: const [],
         source: CatalogSource.stardima,
       );
 
@@ -87,7 +86,6 @@ class StardimaAdapter {
           episodeTitle: _str(em['title']) ?? '',
           // episodeUrl carries the play_url the resolver consumes.
           episodeUrl: _str(em['play_url']) ?? '',
-          servers: const [],
           seasonNumber: n,
         ));
       }

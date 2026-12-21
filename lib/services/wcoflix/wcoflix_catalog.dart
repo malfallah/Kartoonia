@@ -58,7 +58,7 @@ class WcoflixCatalog {
   Map<String, List<WcoLink>>? _snap;
 
   /// Bundled TMDB art/popularity, keyed by series slug. Loaded once from
-  /// `assets/wcoflix_catalog.json` (see tool/wcoflix_enrich.dart).
+  /// `assets/wcoflix_catalog.json` (see scripts/wcoflix_enrich.dart).
   Map<String, TmdbData>? _art;
 
   /// Every bundled item as a searchable record: (path, title, TMDB), ordered by

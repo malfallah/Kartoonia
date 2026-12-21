@@ -105,9 +105,20 @@ class StorageService {
         _kProgress, jsonEncode(map.map((k, v) => MapEntry(k, v.toJson()))));
   }
 
+  /// Most episodes kept in the progress store. It is re-encoded on every save
+  /// (every few seconds while playing), so it must not grow forever.
+  static const maxProgressEntries = 1000;
+
   Future<void> saveProgress(ProgressEntry entry) async {
     final map = _readProgress();
     map[entry.episodeUrl] = entry;
+    if (map.length > maxProgressEntries) {
+      final oldest = map.values.toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+      for (final e in oldest.take(map.length - maxProgressEntries)) {
+        map.remove(e.episodeUrl);
+      }
+    }
     await _writeProgress(map);
   }
 

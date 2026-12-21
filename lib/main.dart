@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:path_provider/path_provider.dart';
 import 'app.dart';
 import 'services/catalog_service.dart';
 import 'services/device_perf.dart';
@@ -61,7 +63,18 @@ Future<void> main() async {
       catalogReady.complete();
       container.read(catalogRevProvider.notifier).state++;
     }
+    unawaited(_deleteOldCatalogDownloads());
   }());
+}
+
+/// Older versions downloaded catalog updates (tens of MB) into app storage.
+/// The app now only uses the catalogs bundled in the APK, so reclaim that
+/// space on cheap TV sticks. Best-effort and idempotent.
+Future<void> _deleteOldCatalogDownloads() async {
+  try {
+    final dir = Directory('${(await getApplicationSupportDirectory()).path}/catalogs');
+    if (await dir.exists()) await dir.delete(recursive: true);
+  } catch (_) {}
 }
 
 /// True on boxes with less than ~1.6 GB of RAM (the cheap TV-stick class the

@@ -70,4 +70,22 @@ void main() {
     // The show1 card carries its MOST-RECENT episode (15, not 11).
     expect(cw.first.episodeNumber, 15);
   });
+
+  test('progress store keeps only the most recent entries', () async {
+    final s = await StorageService.create();
+    const n = StorageService.maxProgressEntries + 5;
+    for (var i = 0; i < n; i++) {
+      await s.saveProgress(ProgressEntry(
+          itemId: 'show$i',
+          episodeUrl: 'u$i',
+          episodeNumber: 1,
+          currentTime: 10,
+          duration: 100,
+          updatedAt: i));
+    }
+    expect(s.getProgress('u0'), isNull, reason: 'oldest is dropped');
+    expect(s.getProgress('u4'), isNull);
+    expect(s.getProgress('u5'), isNotNull);
+    expect(s.getProgress('u${n - 1}'), isNotNull, reason: 'newest is kept');
+  });
 }

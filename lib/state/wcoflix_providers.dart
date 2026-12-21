@@ -8,9 +8,9 @@ import '../services/wcoflix/wcoflix_match.dart';
 import '../services/wcoflix/wcoflix_parsers.dart';
 import 'app_state.dart';
 
-/// Riverpod wiring for the WCOFlix "Everything" universe. All of this is inert
-/// unless the active [LibraryMode] includes WCOFlix — the Arabic path is
-/// untouched otherwise.
+/// Riverpod wiring for the English (WCOFlix) library, plus the persisted
+/// [LibraryMode]. The WCOFlix providers are inert in the Arabic library except
+/// for the detail screen's Arabic/Original audio match.
 
 /// Persisted library mode. Drives which sources Home + Browse show. Writing it
 /// also flips the in-memory CatalogService view so Home/Browse rebuild scoped.

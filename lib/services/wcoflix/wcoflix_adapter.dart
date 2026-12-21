@@ -32,7 +32,6 @@ Movie wcoflixMovieStub(WcoLink link, {TmdbData? tmdb}) {
     description: tmdb?.overviewEn ?? '',
     tmdb: tmdb,
     pageUrl: link.url,
-    servers: const [],
     source: CatalogSource.wcoflix,
   );
 }
@@ -83,7 +82,6 @@ Show wcoflixShowFromSeries(String pageUrl, WcoSeries series, String title,
           ? 'Episode $number${meta.isDub ? ' (Dub)' : meta.isSub ? ' (Sub)' : ''}'
           : (meta.cleanTitle.isEmpty ? title : meta.cleanTitle),
       episodeUrl: link.url, // the wcoflix page URL the resolver plays
-      servers: const [],
       seasonNumber: seasonNo,
     );
   }
@@ -114,7 +112,6 @@ Show wcoflixShowFromSeries(String pageUrl, WcoSeries series, String title,
       episodeNumber: 1,
       episodeTitle: title,
       episodeUrl: pageUrl,
-      servers: const [],
       seasonNumber: 1,
     );
     flat.add(ep);

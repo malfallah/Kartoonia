@@ -30,7 +30,6 @@ void main() {
                 tmdbId: tmdbId,
               ),
         pageUrl: '',
-        servers: const [],
       );
 
   group('similarTo', () {
@@ -49,7 +48,6 @@ void main() {
               voteCount: votes,
               voteAverage: 7),
           pageUrl: '',
-          servers: const [],
         );
 
     test('ranks by genre overlap with fame tiebreak; excludes self and twin',
@@ -250,7 +248,6 @@ void main() {
           description: '',
           tmdb: TmdbData(genres: g),
           pageUrl: '',
-          servers: const [],
         );
 
     test('genresIn returns distinct genres sorted', () {

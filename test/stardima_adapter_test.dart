@@ -87,7 +87,6 @@ void main() {
     expect(m.source, CatalogSource.stardima);
     // play_url is carried on pageUrl for the resolver.
     expect(m.pageUrl, 'https://www.stardima.com/play/mov1');
-    expect(m.servers, isEmpty);
     // synthesized art + year + category
     expect(m.posterUrl, 'https://image.tmdb.org/t/p/w500/poster.jpg');
     expect(m.backdropUrl, 'https://image.tmdb.org/t/p/w1280/back.jpg');
@@ -115,7 +114,6 @@ void main() {
     expect(ep.episodeTitle, 'Ep Two');
     // play_url lives on episodeUrl (what the player resolves).
     expect(ep.episodeUrl, 'https://www.stardima.com/tvshow/show1/play/15626');
-    expect(ep.servers, isEmpty);
 
     // flattened episodes span all seasons, season number attached
     expect(s.episodes.length, 3);

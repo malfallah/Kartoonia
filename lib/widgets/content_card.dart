@@ -117,17 +117,19 @@ class PosterCard extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(Radii.card),
-                      // Keep the blur radius modest: large-radius BoxShadows are
-                      // rasterized every frame and are the single biggest GPU
-                      // cost when a row of cards scrolls/animates on a weak TV
-                      // GPU. A tighter shadow reads the same at 10-foot distance.
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: focused ? 0.7 : 0.5),
-                          blurRadius: focused ? 22 : 14,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+                      // Shadow only on the focused card: blurred shadows are
+                      // rasterized as rows scroll and are the biggest GPU cost
+                      // on a weak TV box, and an unfocused card's shadow is
+                      // invisible on the dark background anyway.
+                      boxShadow: focused
+                          ? const [
+                              BoxShadow(
+                                color: Color(0xB3000000),
+                                blurRadius: 22,
+                                offset: Offset(0, 10),
+                              ),
+                            ]
+                          : null,
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.card),

@@ -11,7 +11,6 @@ import '../state/wcoflix_providers.dart';
 import '../theme/theme.dart';
 import '../utils/daily_shuffle.dart';
 import '../utils/genre_translations.dart';
-import '../utils/image_prefetch.dart';
 import '../widgets/catalog_image.dart';
 import '../widgets/content_card.dart';
 import '../widgets/content_row.dart';
@@ -54,9 +53,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // Home is on screen — the launch update prompt may now safely show.
       UpdateGate.markHomeShellUp();
       ref.read(userProvider.notifier).refresh();
-      // Warm the famous-pool posters so the rows reveal smoothly as the user
-      // scrolls (best-effort; covers most Home rows' art).
-      if (mounted) prefetchPosters(context, ref.read(catalogProvider).popularPool());
     });
   }
 

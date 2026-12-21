@@ -12,27 +12,9 @@ const int kFameVoteFloor = 20;
 /// Typed catalog models. Parsed from the heterogeneous catalog.json:
 ///  - shows have no top-level id/description; episodes live under seasons[],
 ///    and they carry `ids` (per-season source ids) + optional tmdb.
-///  - movies have id, description, page_url, servers, optional tmdb.
+///  - movies have id, description, page_url, optional tmdb.
 /// Both normalize into a uniform [ContentItem] with a stable id, a flattened
 /// episodes list (season number attached), and tmdb-aware art resolution.
-
-class ServerSource {
-  final int serverNumber;
-  final String url;
-  final String rawUrl;
-
-  const ServerSource({
-    required this.serverNumber,
-    required this.url,
-    required this.rawUrl,
-  });
-
-  factory ServerSource.fromJson(Map<String, dynamic> j) => ServerSource(
-        serverNumber: (j['server_number'] as num?)?.toInt() ?? 1,
-        url: j['url'] as String? ?? '',
-        rawUrl: j['raw_url'] as String? ?? '',
-      );
-}
 
 class Episode {
   final int episodeNumber;
@@ -41,7 +23,6 @@ class Episode {
 
   /// PAGE url — used to fetch fresh tokens, NOT the video url.
   final String episodeUrl;
-  final List<ServerSource> servers;
   final int? seasonNumber;
 
   const Episode({
@@ -49,7 +30,6 @@ class Episode {
     this.episodeId,
     required this.episodeTitle,
     required this.episodeUrl,
-    required this.servers,
     this.seasonNumber,
   });
 
@@ -59,9 +39,6 @@ class Episode {
         episodeId: j['episode_id']?.toString(),
         episodeTitle: j['episode_title'] as String? ?? '',
         episodeUrl: j['episode_url'] as String? ?? '',
-        servers: ((j['servers'] as List?) ?? const [])
-            .map((e) => ServerSource.fromJson(e as Map<String, dynamic>))
-            .toList(),
         seasonNumber: seasonNumber,
       );
 
@@ -367,7 +344,6 @@ class Movie extends ContentItem {
   final TmdbData? tmdb;
 
   final String pageUrl;
-  final List<ServerSource> servers;
   @override
   final CatalogSource source;
 
@@ -378,7 +354,6 @@ class Movie extends ContentItem {
     required this.description,
     this.tmdb,
     required this.pageUrl,
-    required this.servers,
     this.source = CatalogSource.arabicToons,
   });
 
@@ -396,9 +371,6 @@ class Movie extends ContentItem {
             ? TmdbData.fromJson(raw['tmdb'] as Map<String, dynamic>)
             : null,
         pageUrl: raw['page_url'] as String? ?? '',
-        servers: ((raw['servers'] as List?) ?? const [])
-            .map((e) => ServerSource.fromJson(e as Map<String, dynamic>))
-            .toList(),
       );
 }
 
