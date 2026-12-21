@@ -29,7 +29,12 @@ void playItem(BuildContext context, WidgetRef ref, ContentItem item,
   }
 
   final show = item as Show;
-  if (show.episodes.isEmpty) return;
+  // WCOFlix shows load their episode list on the detail page; until then
+  // there is nothing to play, so open that page instead of doing nothing.
+  if (show.episodes.isEmpty) {
+    AppNav.detail(context, show);
+    return;
+  }
   // When no explicit episode is given, smart-resume: continue the in-progress
   // episode, else jump to the next unwatched one (see [resumeTarget]).
   final storage = ref.read(storageProvider);
