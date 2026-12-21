@@ -38,8 +38,8 @@ class PlayerService {
   // screen stopped/was covered (a شارات reel resolving as the user enters a
   // show, a player screen backed out of mid-load) used to land LATE and hijack
   // playback for whoever owned the player next — "it opened the previous
-  // show". Every [stop] bumps the generation and returns it; [open]/
-  // [openWithAudio] callers pass the generation their own stop() returned, and
+  // show". Every [stop] bumps the generation and returns it; [open]
+  // callers pass the generation their own stop() returned, and
   // a call whose generation is stale becomes a no-op.
   int _session = 0;
 
@@ -153,34 +153,6 @@ class PlayerService {
     await _player!.open(Media(url, httpHeaders: headers));
     if (await _dropIfStale(session)) return;
     _mediaLive = true;
-  }
-
-  /// Open a video-only [videoUrl] and attach [audioUrl] as an external audio
-  /// track (how YouTube 720p+ is played: separate video + audio files). libmpv
-  /// timestamp-syncs the two. When [audioUrl] is null this behaves like [open].
-  Future<void> openWithAudio(
-    String videoUrl, {
-    String? audioUrl,
-    Map<String, String> headers = const {},
-    required int session,
-  }) async {
-    ensureCreated();
-    if (session != _session) return;
-    _openIssued = session;
-    // Open WITHOUT auto-playing, attach the external audio, THEN play — so the
-    // full graph exists before playback starts. Opening with play:true lets the
-    // video run for ~1-2s and then attaching the audio track forces libmpv to
-    // rebuild and re-seek the video to 0 (audio starts from its own 0), which
-    // looked like the video "replaying from the start" while audio kept going.
-    await _player!.open(Media(videoUrl, httpHeaders: headers), play: false);
-    if (await _dropIfStale(session)) return;
-    _mediaLive = true;
-    if (audioUrl != null) {
-      await _player!.setAudioTrack(AudioTrack.uri(audioUrl));
-      if (await _dropIfStale(session)) return;
-    }
-    await _player!.play();
-    await _dropIfStale(session);
   }
 
   /// True (after silencing any stray media) when [session] went stale — a stop()

@@ -312,8 +312,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
     }
 
+    // Ready = a known duration AND open() fully returned. open() ends by
+    // (re)starting the playlist entry, which resets playback to 0:00 — a
+    // resume seek sent on the first duration event, before that, was lost
+    // (seen on a TV: it jumped to the saved spot, then back to the start).
+    var hasDuration = false;
+    var opened = false;
+    void maybeReady() {
+      if (hasDuration && opened) finish();
+    }
+
     dSub = p.stream.duration.listen((d) {
-      if (d > Duration.zero) finish();
+      if (d > Duration.zero) {
+        hasDuration = true;
+        maybeReady();
+      }
     });
     eSub = p.stream.error.listen((e) => finish(e));
     // Open after the listeners are attached, routing an open() failure through
@@ -321,7 +334,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // if another screen has taken the player over meanwhile.
     PlayerService.instance
         .open(url, headers: headers, session: _session)
-        .catchError((Object e) => finish(e));
+        .then((_) {
+      opened = true;
+      if (p.state.duration > Duration.zero) hasDuration = true;
+      maybeReady();
+    }, onError: (Object e) => finish(e));
     return c.future.timeout(budget, onTimeout: () {
       finish();
       throw TimeoutException('open timed out');
