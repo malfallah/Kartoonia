@@ -20,8 +20,8 @@ Pipeline
 Output schema mirrors stardima_catalog.json so the Flutter CarateenAdapter
 parses it with the same normalized Show/Movie model.
 
-Run headless :  python tool/carateen_scrape.py --headless
-Run with GUI :  python tool/carateen_scrape.py
+Run headless :  python scripts/carateen_scrape.py --headless
+Run with GUI :  python scripts/carateen_scrape.py
 """
 import os, re, sys, json, time, binascii, threading, argparse
 import urllib.request, urllib.error

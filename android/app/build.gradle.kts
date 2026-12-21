@@ -77,8 +77,3 @@ kotlin {
 flutter {
     source = "../.."
 }
-
-dependencies {
-    // Google TV / Android TV home-screen recommendation channels.
-    implementation("androidx.tvprovider:tvprovider:1.0.0")
-}

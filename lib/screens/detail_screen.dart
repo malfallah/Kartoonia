@@ -14,7 +14,6 @@ import '../state/wcoflix_providers.dart';
 import '../theme/layout.dart';
 import '../theme/theme.dart';
 import '../utils/genre_translations.dart';
-import '../utils/youtube_query.dart';
 import '../widgets/catalog_image.dart';
 import '../widgets/content_card.dart';
 import '../widgets/ensure_visible.dart';
@@ -276,14 +275,6 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                     autofocus: true,
                     onPressed: () =>
                         playItem(context, ref, item, episode: resumeEp),
-                  ),
-                  const SizedBox(width: 16),
-                  // Trailer (movies) / theme-song (shows) via YouTube search.
-                  Pill(
-                    label: item is Movie ? t['trailer_btn']! : t['theme_btn']!,
-                    icon: Icons.smart_display_outlined,
-                    onPressed: () => AppNav.youtube(
-                        context, youtubeSearchQuery(item), item.title),
                   ),
                   const SizedBox(width: 16),
                   Pill(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/content_item.dart';
-import '../models/library_mode.dart';
 import '../navigation.dart';
 import '../services/catalog_service.dart';
 import '../services/fame_ranking.dart';
@@ -16,10 +15,6 @@ import '../widgets/content_row.dart';
 import '../widgets/ensure_visible.dart';
 import '../widgets/screen_shell.dart';
 import '../widgets/selectable_chip.dart';
-
-/// In Everything mode, Browse offers a universe toggle: false = the Arabic
-/// library, true = the WCOFlix grid. Ignored in every other mode.
-final browseUniverseWcoProvider = StateProvider<bool>((ref) => false);
 
 /// Browse TV Shows / Movies / My List. Movies and TV each render either a
 /// Home-style sectioned view (default "All": no letter, no genre filter) or a
@@ -41,13 +36,8 @@ class BrowseScreen extends ConsumerWidget {
 
     final isMyList = kind == 'mylist';
     final mode = ref.watch(libraryModeProvider);
-    // My List always uses the local library. TV/Movies follow the active mode:
-    // WCOFlix-only → the WCOFlix grid; Everything → a universe toggle; every
-    // Arabic mode → the mode-scoped local grid (catalog.browse is scoped).
-    final bool wco = !isMyList &&
-        (mode.isWcoflixOnly ||
-            (mode == LibraryMode.everything &&
-                ref.watch(browseUniverseWcoProvider)));
+    // My List always uses the local library; TV/Movies follow the active mode.
+    final bool wco = !isMyList && mode.isWcoflix;
     final title = kind == 'movies'
         ? t['browse_movies']!
         : isMyList
@@ -177,36 +167,6 @@ class BrowseScreen extends ConsumerWidget {
         ],
       ));
 
-      final popular =
-          dailyShuffled(pool.take(60).toList(), salt: 'b_pop_$kind')
-              .take(20)
-              .toList();
-      rows.add(ContentRow(
-        title: t['row_popular']!,
-        count: popular.length,
-        cards: [
-          for (final i in popular)
-            PosterCard(
-                item: i,
-                movieLabel: t['movie']!,
-                onPressed: () => open(i)),
-        ],
-      ));
-
-      final top10 =
-          dailyShuffled(pool.take(40).toList(), salt: 'b_top_$kind')
-              .take(10)
-              .toList();
-      rows.add(ContentRow(
-        title: t['topten']!,
-        top10Badge: true,
-        cards: [
-          for (int i = 0; i < top10.length; i++)
-            Top10Card(
-                item: top10[i], rank: i + 1, onPressed: () => open(top10[i])),
-        ],
-      ));
-
       for (final entry in genreRowsFor(typeItems)) {
         final byFame = entry.value.toList()
           ..sort((a, b) => b.fameScore.compareTo(a.fameScore));
@@ -277,27 +237,6 @@ class BrowseScreen extends ConsumerWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: Spacing.pad),
                   children: [
-                    // Everything mode: a universe toggle [Arabic | WCOFlix]
-                    // swapping which library the grid renders.
-                    if (mode == LibraryMode.everything) ...[
-                      _railChip(SelectableChip(
-                        label: t['universe_arabic']!,
-                        selected: !ref.watch(browseUniverseWcoProvider),
-                        radius: 13,
-                        onPressed: () => ref
-                            .read(browseUniverseWcoProvider.notifier)
-                            .state = false,
-                      )),
-                      _railChip(SelectableChip(
-                        label: t['mode_wcoflix']!,
-                        selected: ref.watch(browseUniverseWcoProvider),
-                        radius: 13,
-                        onPressed: () => ref
-                            .read(browseUniverseWcoProvider.notifier)
-                            .state = true,
-                      )),
-                      const SizedBox(width: 16),
-                    ],
                     // Filter button — labels the active genre when one is set.
                     _railChip(SelectableChip(
                       label: activeFilterLabel.isEmpty
@@ -367,7 +306,7 @@ class BrowseScreen extends ConsumerWidget {
   }
 
   Widget _railChip(Widget child) => Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsetsDirectional.only(end: 8),
         child: EnsureVisibleOnFocus(child: Center(child: child)),
       );
 

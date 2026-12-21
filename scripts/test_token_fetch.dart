@@ -1,5 +1,5 @@
 // Live token-extraction check. Run:
-//   dart run tool/test_token_fetch.dart "https://www.arabic-toons.com/<page>.html"
+//   dart run scripts/test_token_fetch.dart "https://www.arabic-toons.com/<page>.html"
 // Prints the extracted server URLs (with fresh tokens). Confirms the parser
 // works against a live page BEFORE wiring the player UI.
 import 'package:kartoonia/services/token_service.dart';

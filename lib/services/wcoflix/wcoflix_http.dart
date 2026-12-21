@@ -84,7 +84,7 @@ class WcoflixHttp {
         final res = await _channel.invokeMapMethod<String, dynamic>(method, {
           'url': url,
           'headers': headers ?? const <String, String>{},
-          if (body != null) 'body': body,
+          'body': ?body,
           'timeoutMs': 15000,
         });
         if (res != null) {

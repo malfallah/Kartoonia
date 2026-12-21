@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 ///
 ///   1. play page              -> the hyperwatching `hashid`
 ///   2. v2 watch page          -> per-host embed links (data-page JSON server
-///                                list -> GET .../server/<id>/url per host)
+///                                list -> GET `.../server/<id>/url` per host)
 ///   3. each host embed page   -> the real `.m3u8` / `.mp4` stream URL
 ///
 /// NOTE (2026-07): hyperwatching migrated its player from the old

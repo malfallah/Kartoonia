@@ -3,27 +3,23 @@ import 'package:kartoonia/models/catalog_source.dart';
 import 'package:kartoonia/models/library_mode.dart';
 
 void main() {
-  test('mode → bundled sources + wcoflix flags', () {
-    expect(LibraryMode.dubbed.bundled,
-        {CatalogSource.arabicToons, CatalogSource.stardima});
-    expect(LibraryMode.carateen.bundled, {CatalogSource.carateen});
+  test('arabic mode merges all three bundled sources', () {
     expect(LibraryMode.arabic.bundled, {
       CatalogSource.arabicToons,
       CatalogSource.stardima,
       CatalogSource.carateen
     });
-    expect(LibraryMode.wcoflix.showsArabic, isFalse);
-    expect(LibraryMode.wcoflix.isWcoflixOnly, isTrue);
-    expect(LibraryMode.everything.showsWcoflix, isTrue);
-    expect(LibraryMode.everything.showsArabic, isTrue);
-    expect(LibraryMode.everything.isWcoflixOnly, isFalse);
+    expect(LibraryMode.arabic.isWcoflix, isFalse);
+    expect(LibraryMode.wcoflix.bundled, isEmpty);
+    expect(LibraryMode.wcoflix.isWcoflix, isTrue);
   });
 
-  test('fromId round-trips and defaults to arabic', () {
+  test('fromId round-trips; retired and unknown ids fall back to arabic', () {
     for (final m in LibraryMode.values) {
       expect(LibraryMode.fromId(m.id), m);
     }
-    expect(LibraryMode.fromId('nonsense'), LibraryMode.arabic);
-    expect(LibraryMode.fromId(null), LibraryMode.arabic);
+    for (final old in ['dubbed', 'carateen', 'everything', 'nonsense', null]) {
+      expect(LibraryMode.fromId(old), LibraryMode.arabic);
+    }
   });
 }

@@ -1,21 +1,14 @@
-import '../models/carateen_music.dart';
 import '../models/catalog_source.dart';
 import '../models/content_item.dart';
 import '../models/library_mode.dart';
 import 'catalog_loader.dart';
 import 'fame_ranking.dart';
 
-/// Loads, indexes and queries a bundled catalog. The active source (Arabic Toons
-/// or Stardima) is chosen by the persisted setting; each has its own parser but
-/// both normalize into the same [ContentItem] model, so every query/render path
-/// below is source-agnostic.
-/// Ported + extended from the RN `catalogService.ts` (adds genres; drops
-/// ratings).
-
+/// The merged Arabic library: Arabic Toons + Stardima + Carateen, loaded from
+/// the bundled catalogs, indexed and queried here. Each source has its own
+/// parser but all normalize into the same [ContentItem] model, so every
+/// query/render path below is source-agnostic.
 class CatalogService {
-  /// The catalog currently loaded into memory.
-  CatalogSource source;
-
   /// Active Home/Browse mode. Does NOT affect [all]/[shows]/[movies]/[search]
   /// — those stay global so My List, Search and Detail are mode-independent.
   LibraryMode activeMode = LibraryMode.arabic;
@@ -24,10 +17,6 @@ class CatalogService {
   List<Movie> movies = const [];
   List<ContentItem> all = const [];
   Map<String, ContentItem> _byId = const {};
-
-  /// carateen.tv `/music` theme songs (the nostalgia album). Surfaced in the
-  /// شارات (theme-songs) feed alongside the per-show YouTube themes.
-  List<CarateenTrack> music = const [];
 
   /// item.id -> its cross-source twins (all OTHER sources). The single source of
   /// truth for the detail-screen source picker. Built from the Arabic-Toons↔
@@ -67,29 +56,22 @@ class CatalogService {
     _featuredPool = null;
     _genreRows = null;
     _searchIndex = null;
-    _showByTitleKey = null;
     _viewAll = null;
   }
 
-  CatalogService._(this.source);
+  CatalogService._();
 
   /// An empty, render-safe catalog — every query returns nothing. The app
   /// boots against this instantly (the splash shows while the real catalogs
   /// parse in background isolates), then [loadMergedInPlace] fills it in.
-  factory CatalogService.empty() => CatalogService._(CatalogSource.arabicToons);
-
-  static Future<CatalogService> load(CatalogSource source) async {
-    final svc = CatalogService._(source);
-    await svc._loadSource(source);
-    return svc;
-  }
+  factory CatalogService.empty() => CatalogService._();
 
   /// Load BOTH bundled catalogs into one merged library. A title present in
   /// both sources is collapsed to a single entry (its Arabic Toons primary);
   /// the Stardima twin stays reachable via [alternateFor] and [getById]. Items
   /// keep their own [ContentItem.source], so playback dispatches correctly.
   static Future<CatalogService> loadMerged() async {
-    final svc = CatalogService._(CatalogSource.arabicToons);
+    final svc = CatalogService._();
     await svc.loadMergedInPlace();
     return svc;
   }
@@ -197,7 +179,6 @@ class CatalogService {
     svc.movies = [...svc.movies, ...carEnrich.whereType<Movie>()];
     svc.all = [...svc.shows, ...svc.movies];
     svc._altsById = alts;
-    svc.music = await loadCarateenMusic();
 
     svc._invalidateDerived();
   }
@@ -248,66 +229,7 @@ class CatalogService {
     return group.first;
   }
 
-  /// Swap the active catalog in place (re-fetch asset, re-parse, re-index) so
-  /// the UI can rebuild against the newly selected source from scratch.
-  Future<void> switchTo(CatalogSource next) async {
-    if (next == source && _byId.isNotEmpty) return;
-    await _loadSource(next);
-  }
-
-  Future<void> _loadSource(CatalogSource src) async {
-    // WCOFlix is a live-scraped catalog served by WcoflixCatalog, not a bundled
-    // asset — it is never loaded into this in-memory CatalogService. Guard here
-    // so the enum stays exhaustive without touching the Arabic-mode paths.
-    if (src == CatalogSource.wcoflix) {
-      source = src;
-      shows = const [];
-      movies = const [];
-      all = const [];
-      _byId = const {};
-      _invalidateDerived();
-      return;
-    }
-    // Parsed off the UI isolate — a mid-session source switch used to freeze
-    // the settings screen for the whole decode.
-    final parsed = await loadCatalogModels(src);
-    source = src;
-    shows = parsed.shows;
-    movies = parsed.movies;
-    all = [...shows, ...movies];
-    _byId = {for (final i in all) i.id: i};
-    _invalidateDerived();
-  }
-
   ContentItem? getById(String id) => _byId[id];
-
-  // Lazy normalized-title -> Show index for linking theme songs to a show.
-  Map<String, Show>? _showByTitleKey;
-
-  /// Best-effort match of a theme-song [trackTitle] to a catalog [Show]. Theme
-  /// titles are often `"<show name> - <lyric>"`, so after an exact normalized
-  /// match we fall back to the longest show title that is contained in the track
-  /// title. Returns null when nothing plausible matches (the شارات "Enter show"
-  /// action is then greyed out).
-  Show? showForThemeTitle(String trackTitle) {
-    final index = _showByTitleKey ??= {
-      for (final s in shows)
-        if (_titleKey(s.title).isNotEmpty) _titleKey(s.title): s
-    };
-    final key = _titleKey(trackTitle);
-    if (key.isEmpty) return null;
-    final exact = index[key];
-    if (exact != null) return exact;
-    Show? best;
-    var bestLen = 3;
-    index.forEach((k, s) {
-      if (k.length > bestLen && key.contains(k)) {
-        best = s;
-        bestLen = k.length;
-      }
-    });
-    return best;
-  }
 
   // ---- Fame ranking (internal ordering only; vote_average is never shown) ----
   // All memoized (see [_invalidateDerived]) — these sort the whole catalog.
@@ -318,9 +240,6 @@ class CatalogService {
 
   List<Movie> popularMovies() => _popularMovies ??= famousPool(viewMovies());
 
-  /// Highest-popularity titles for the curated "Most Popular" row.
-  List<ContentItem> mostPopular({int count = 30}) =>
-      popularPool().take(count).toList();
 
   // ---- Featured (hero): popular titles that have a backdrop ----
   /// Pool the rotating hero is drawn from: most-popular items with a backdrop.
@@ -332,19 +251,10 @@ class CatalogService {
     return _featuredPool = withBackdrop.isNotEmpty ? withBackdrop : pool;
   }
 
-  List<ContentItem> getFeatured({int count = 5}) =>
-      getFeaturedPool().take(count).toList();
 
   /// Candidate pool for the rotating Top-10 row — drawn from the popular pool.
   List<ContentItem> getTop10Pool() => popularPool();
 
-  /// Top-10 proxy (no ratings): most popular, in popularity order.
-  List<ContentItem> getTop10() => getTop10Pool().take(10).toList();
-
-  List<Show> getRecentShows({int count = 20}) =>
-      viewShows().take(count).toList();
-  List<Movie> getRecentMovies({int count = 20}) =>
-      viewMovies().take(count).toList();
 
   // ---- Search: Arabic title + English/original title + description + overviews
   // The English ([TmdbData.enTitle]) and original ([TmdbData.originalTitle])
@@ -413,27 +323,10 @@ class CatalogService {
     _invalidateDerived();
   }
 
-  /// The display pool for a specific [mode], computed fresh (not memoized).
-  List<ContentItem> viewItemsFor(LibraryMode mode) {
-    final b = mode.bundled;
-    if (b.isEmpty) return const []; // WCOFlix-only: no bundled items
-    if (b.length == 1) {
-      final s = b.first;
-      // Pure single source — include twins that global merge collapsed away.
-      return [
-        for (final i in _byId.values) if (i.source == s) i
-      ];
-    }
-    // Multi-source: the merged library filtered to titles available on any
-    // allowed source (collapsed primaries; 'arabic' keeps everything).
-    return [
-      for (final i in all)
-        if (b.any((s) => availableOn(i, s))) i
-    ];
-  }
-
-  /// The mode-scoped display pool for [activeMode]. Memoized.
-  List<ContentItem> viewItems() => _viewAll ??= viewItemsFor(activeMode);
+  /// The Home/Browse pool for [activeMode]: the merged Arabic library, or
+  /// nothing in WCOFlix mode (that library is served by the wcoflix providers).
+  List<ContentItem> viewItems() =>
+      _viewAll ??= activeMode.isWcoflix ? const [] : all;
 
   List<Show> viewShows() => viewItems().whereType<Show>().toList();
   List<Movie> viewMovies() => viewItems().whereType<Movie>().toList();

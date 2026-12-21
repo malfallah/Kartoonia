@@ -10,11 +10,9 @@ import 'update_gate.dart';
 /// Settings row: a "Check for updates" button with an inline status line.
 /// Pressing it runs the same flow as the launch prompt ([UpdateFlow]) but
 /// ignores a previously skipped version; when nothing newer exists it says so
-/// instead of staying silent. Sized for the TV canvas by default; [phone]
-/// shrinks it to the portrait settings list scale.
+/// instead of staying silent.
 class UpdateCheckRow extends ConsumerStatefulWidget {
-  final bool phone;
-  const UpdateCheckRow({super.key, this.phone = false});
+  const UpdateCheckRow({super.key});
 
   @override
   ConsumerState<UpdateCheckRow> createState() => _UpdateCheckRowState();
@@ -53,7 +51,6 @@ class _UpdateCheckRowState extends ConsumerState<UpdateCheckRow> {
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(stringsProvider);
-    final phone = widget.phone;
     final status = _checking
         ? t['update_checking']
         : _upToDate
@@ -63,38 +60,36 @@ class _UpdateCheckRowState extends ConsumerState<UpdateCheckRow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(t['update_section']!,
-            style: TextStyle(
-                fontSize: phone ? 17 : 26,
+            style: const TextStyle(
+                fontSize: 26,
                 fontWeight: FontWeight.w800,
                 color: AppColors.inkSoft)),
-        SizedBox(height: phone ? 12 : 16),
+        const SizedBox(height: 16),
         Row(children: [
           SelectableChip(
             label: t['update_check']!,
             selected: false,
             onPressed: _check,
-            padding: phone
-                ? const EdgeInsets.symmetric(horizontal: 26, vertical: 12)
-                : const EdgeInsets.symmetric(horizontal: 42, vertical: 18),
-            radius: phone ? 12 : 16,
-            fontSize: phone ? 15 : 25,
-            minWidth: phone ? null : 150,
+            padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 18),
+            radius: 16,
+            fontSize: 25,
+            minWidth: 150,
           ),
           if (_version.isNotEmpty) ...[
-            SizedBox(width: phone ? 14 : 20),
+            const SizedBox(width: 20),
             Text('${t['version'] ?? 'Version'} $_version',
                 textDirection: TextDirection.ltr,
-                style: TextStyle(
-                    fontSize: phone ? 14 : 22,
+                style: const TextStyle(
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: AppColors.inkMute)),
           ],
         ]),
         if (status != null) ...[
-          SizedBox(height: phone ? 10 : 12),
+          const SizedBox(height: 12),
           Text(status,
-              style: TextStyle(
-                  fontSize: phone ? 13 : 20,
+              style: const TextStyle(
+                  fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: AppColors.inkMute)),
         ],

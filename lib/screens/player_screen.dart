@@ -1,18 +1,14 @@
 import 'dart:async';
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import '../models/catalog_source.dart';
 import '../models/content_item.dart';
 import '../services/playback_error_policy.dart';
 import '../services/playback_resolver.dart';
 import '../services/player_service.dart';
-import '../services/recommendations.dart';
 import '../services/storage_service.dart';
 import '../state/app_state.dart';
 import '../theme/theme.dart';
@@ -31,13 +27,6 @@ class PlayerArgs {
   final List<Episode>? episodes; // for prev/next (shows)
   final CatalogSource source;
 
-  /// Diagnostic direct-play: when set, the player skips ALL resolution and
-  /// opens this exact URL with [directHeaders]. Used by the Settings "Playback
-  /// diagnostic" to play a stream that was resolved+verified elsewhere (e.g. on
-  /// a PC), isolating the device's decode/render path from token resolution.
-  final String? directUrl;
-  final Map<String, String>? directHeaders;
-
   const PlayerArgs({
     required this.itemId,
     required this.pageUrl,
@@ -46,8 +35,6 @@ class PlayerArgs {
     required this.episodeNumber,
     this.episodes,
     this.source = CatalogSource.arabicToons,
-    this.directUrl,
-    this.directHeaders,
   });
 }
 
@@ -106,7 +93,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   bool _restored = false;
   bool _ended = false;
 
-  Duration _position = Duration.zero;
+  // Position ticks arrive many times a second. They update only this notifier
+  // (read by the scrub bar), never setState on the whole screen — rebuilding
+  // the full overlay that often competes with video rendering on weak boxes.
+  final ValueNotifier<Duration> _pos = ValueNotifier(Duration.zero);
+  Duration get _position => _pos.value;
   Duration _duration = Duration.zero;
   bool _playing = false;
 
@@ -125,45 +116,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Timer? _errorConfirmTimer;
   bool _serverPanelOpen = false;
 
-  // Live "what is actually decoding right now" line shown with the controls
-  // (app version · codec WxH pixfmt · hwdec) — remote-debug evidence for the
-  // Everything-mode garbled-picture reports, refreshed while controls are up.
-  String _decodeInfo = '';
-  Timer? _decodeInfoTimer;
-  static String _appVersion = '';
-
   // Focus: a scope for the whole player + a node for the play/pause button so
   // the D-pad always lands on a usable control when the controls appear.
   final FocusScopeNode _playerScope = FocusScopeNode(debugLabel: 'player');
   final FocusNode _playFocus = FocusNode(debugLabel: 'playPause');
 
-  // Captured in initState so dispose can restore the right orientation without
-  // touching the provider after the widget tree is torn down.
-  late final bool _isTv = ref.read(isTvProvider);
-  bool get _phone => !_isTv;
-
-  // The catalog item being played, for the launcher's Watch Next row (TV).
-  // Resolved once; null when the id is unknown (imported/stale progress).
-  late final ContentItem? _wnItem =
-      ref.read(catalogProvider).getById(widget.args.itemId);
-
-  // x of the last double-tap-down on the touch surface, used to decide which
-  // half of the screen was tapped (left = rewind, right = forward).
-  double _tapDownX = 0;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // Phones browse in portrait but watch in landscape — flip while the player
-    // is on screen, then restore portrait on the way out (TVs stay landscape).
-    if (!_isTv) {
-      SystemChrome.setPreferredOrientations(const [
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-    }
     PlayerService.instance.ensureCreated();
     _pageUrl = widget.args.pageUrl;
     _epLabel = widget.args.episodeLabel;
@@ -173,20 +134,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _server = widget.args.source == CatalogSource.stardima
         ? 1
         : ref.read(storageProvider).getPreferredServer();
-    if (_appVersion.isEmpty) {
-      PackageInfo.fromPlatform()
-          .then((i) => _appVersion = i.version, onError: (_) {});
-    }
-    _decodeInfoTimer =
-        Timer.periodic(const Duration(seconds: 2), (_) => _refreshDecodeInfo());
-
     _subscribe();
     _load(_server);
     _flashControls();
     _saveTimer = Timer.periodic(_saveInterval, (_) => _saveProgress());
-    // Suppress the ambient screensaver while the player is on screen.
-    WidgetsBinding.instance.addPostFrameCallback(
-        (_) => ref.read(playerActiveProvider.notifier).state = true);
     // land focus on play/pause once the controls are mounted
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _playFocus.requestFocus();
@@ -207,7 +158,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _subs.addAll([
       svc.positionLive.listen((pos) {
         if (!mounted) return;
-        setState(() => _position = pos);
+        _pos.value = pos;
         _maybeStartAutoNext();
       }),
       // Restore is NOT triggered from here: during a load this stream can still
@@ -236,17 +187,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Resolve the playable server list for the current page/play url. Stardima
   /// results are cached per url; Arabic Toons always fetches fresh tokens.
   Future<List<PlayableServer>> _resolveServers() async {
-    // Diagnostic direct-play: no network resolution, just this exact URL.
-    if (widget.args.directUrl != null) {
-      return [
-        PlayableServer(
-          number: 1,
-          label: 'Direct',
-          url: widget.args.directUrl!,
-          headers: widget.args.directHeaders ?? const {},
-        ),
-      ];
-    }
     if (widget.args.source == CatalogSource.stardima) {
       if (_resolvedFor == _pageUrl && _resolvedCache != null) {
         return _resolvedCache!;
@@ -474,11 +414,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _pageUrl = ep.episodeUrl;
       _epLabel = '${ref.read(stringsProvider)['epShort']}${ep.episodeNumber}';
       _epNumber = ep.episodeNumber;
-      _position = Duration.zero;
       _duration = Duration.zero;
       _retry = 0;
       _autoRetries = 0;
     });
+    _pos.value = Duration.zero;
     _load(_server);
     _flashControls();
   }
@@ -524,7 +464,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   void _onEnd() {
     _saveProgressComplete();
-    _syncWatchNext(completed: true);
     if (!_hasNext) {
       Navigator.maybePop(context);
       return;
@@ -574,35 +513,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         setState(() => _controlsShown = false);
       }
     });
-    _refreshDecodeInfo();
   }
 
-  /// Read what libmpv is ACTUALLY decoding with right now and surface it in the
-  /// controls overlay. This is the remote-debugging channel for the Everything
-  /// mode garbled-picture reports: the user reads the line off the TV, which
-  /// tells us the running app version, the selected decoder (hwdec), and the
-  /// frame format — without adb access to the box.
-  Future<void> _refreshDecodeInfo() async {
-    if (!mounted || !_controlsShown) return;
-    final platform = _player.platform;
-    if (platform is! NativePlayer) return;
-    try {
-      final fmt = await platform.getProperty('video-format');
-      if (fmt.isEmpty) return;
-      final hw = await platform.getProperty('hwdec-current');
-      final w = await platform.getProperty('video-params/w');
-      final h = await platform.getProperty('video-params/h');
-      final pix = await platform.getProperty('video-params/pixelformat');
-      final info = 'v$_appVersion · $fmt ${w}x$h $pix · '
-          'hwdec:${hw.isEmpty ? '?' : hw}';
-      if (mounted && info != _decodeInfo) setState(() => _decodeInfo = info);
-    } catch (_) {} // player idle / property not available yet
-  }
-
-  // ---- touch surface (phones) ----
-  // Single tap toggles the controls: reveal when hidden, hide immediately when
-  // shown. This is the ONLY way touch users can bring the controls back after
-  // auto-hide (the D-pad reveal in [_playerKeys] never fires without keys).
+  // Tap anywhere (touch devices) toggles the controls.
   void _onSurfaceTap() {
     if (_serverPanelOpen || _error) return;
     if (_controlsShown) {
@@ -611,18 +524,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     } else {
       _flashControls();
     }
-  }
-
-  void _onSurfaceDoubleTapDown(TapDownDetails d) {
-    _tapDownX = d.localPosition.dx;
-  }
-
-  // Double-tap the left/right half to seek ∓10s (mirrors the on-screen
-  // replay_10 / forward_10 buttons). [_seekBy] re-flashes the controls.
-  void _onSurfaceDoubleTap() {
-    if (_serverPanelOpen || _error) return;
-    final w = MediaQuery.of(context).size.width;
-    _seekBy(_tapDownX < w / 2 ? -_seekStep : _seekStep);
   }
 
   void _togglePlay() {
@@ -635,7 +536,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (target < Duration.zero) target = Duration.zero;
     if (_duration > Duration.zero && target > _duration) target = _duration;
     _player.seek(target);
-    setState(() => _position = target);
+    _pos.value = target;
     _flashControls();
   }
 
@@ -647,7 +548,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final target = Duration(
         milliseconds: (_duration.inMilliseconds * clamped).round());
     _player.seek(target);
-    setState(() => _position = target);
+    _pos.value = target;
     _flashControls();
   }
 
@@ -661,48 +562,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _flashControls();
   }
 
-  /// Keep the Android TV launcher's WATCH NEXT row in sync with this session:
-  /// in-progress → a continue card with a progress bar; finished with a next
-  /// episode → an "up next" card; finished with nothing left → card removed.
-  /// TMDB-artless items are skipped (the launcher can't send the CDN Referer).
-  void _syncWatchNext({bool completed = false}) {
-    final item = _wnItem;
-    if (!_isTv || item == null || item.tmdb == null) return;
-    final durMs = _duration.inMilliseconds;
-    final posMs = _position.inMilliseconds;
-    final done = completed || (durMs > 0 && posMs / durMs >= 0.95);
-    if (done) {
-      if (_hasNext) {
-        Recommendations.updateWatchNext(
-          id: item.id,
-          title: item.title,
-          poster: item.posterUrl,
-          positionMs: 0,
-          durationMs: 0,
-          isMovie: item is Movie,
-          next: true,
-        );
-      } else {
-        Recommendations.removeWatchNext(item.id);
-      }
-    } else if (durMs > 0 && _position.inSeconds > 10) {
-      Recommendations.updateWatchNext(
-        id: item.id,
-        title: item.title,
-        poster: item.posterUrl,
-        positionMs: posMs,
-        durationMs: durMs,
-        isMovie: item is Movie,
-      );
-    }
-  }
-
   /// Netflix-style: stop playback the moment the player is no longer on screen.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       _saveProgress();
-      _syncWatchNext();
       _player.pause();
     }
   }
@@ -710,12 +574,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    ref.read(playerActiveProvider.notifier).state = false;
     _saveProgress();
-    _syncWatchNext();
     _hideTimer?.cancel();
     _saveTimer?.cancel();
-    _decodeInfoTimer?.cancel();
     _errorConfirmTimer?.cancel();
     _nextTimer?.cancel();
     for (final s in _subs) {
@@ -727,20 +588,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     PlayerService.instance.stop();
     _playFocus.dispose();
     _playerScope.dispose();
-    // Safety net for non-back-button disposal (e.g. route replaced); the normal
-    // back path already restored orientation in onPopInvokedWithResult.
-    _restorePhoneOrientation();
+    _pos.dispose();
     super.dispose();
-  }
-
-  /// Restore the edge-to-edge system UI and (on phones) lock back to portrait
-  /// after the landscape player. No-op orientation change on TVs.
-  void _restorePhoneOrientation() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    if (!_isTv) {
-      SystemChrome.setPreferredOrientations(
-          const [DeviceOrientation.portraitUp]);
-    }
   }
 
   /// Catches every remote key so the user is never locked out: when the
@@ -773,12 +622,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       onPopInvokedWithResult: (didPop, _) {
         _player.pause();
         _saveProgress();
-        // Restore portrait HERE (while the activity is still resumed), not only
-        // in dispose. setPreferredOrientations issued during dispose/route
-        // teardown is unreliable on Android — the platform request can land
-        // after the activity has lost focus and simply be ignored, leaving the
-        // phone stuck in landscape. Doing it on the back press fixes that.
-        if (didPop) _restorePhoneOrientation();
       },
       child: FocusScope(
         node: _playerScope,
@@ -798,32 +641,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   controls: NoVideoControls,
                   fit: BoxFit.contain,
                   fill: Colors.black,
-                  // Bilinear (low) on Android, cubic (high) on desktop. Cubic
-                  // upscaling of a full-screen video quad EVERY frame is heavy
-                  // on the weak Mali GPUs in cheap TV boxes — a real cost in the
-                  // ~5-10 fps playback the user hit — while the crispness gain is
-                  // imperceptible on a TV at viewing distance. Desktop GPUs
-                  // render cubic for free, so keep the sharper look there.
-                  filterQuality: (!kIsWeb && Platform.isAndroid)
-                      ? FilterQuality.low
-                      : FilterQuality.high,
+                  // Bilinear: cubic upscaling of a full-screen video quad every
+                  // frame is heavy on the weak GPUs in cheap TV boxes, and the
+                  // gain is invisible at TV viewing distance.
+                  filterQuality: FilterQuality.low,
                 ),
               ),
-              // Phone touch layer: sits ABOVE the video but BELOW the controls
-              // overlay. When controls are hidden the overlay is IgnorePointer,
-              // so taps fall through to here and reveal them; when shown, taps on
-              // empty space fall through here and hide them (buttons in the
-              // overlay above absorb their own taps first). TVs never tap, so
-              // this layer is phone-only.
-              if (_phone)
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _onSurfaceTap,
-                    onDoubleTapDown: _onSurfaceDoubleTapDown,
-                    onDoubleTap: _onSurfaceDoubleTap,
-                  ),
+              // Touch layer below the controls: a tap toggles them.
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _onSurfaceTap,
                 ),
+              ),
               // Control overlays on the scaled 1920×1080 design canvas. The
               // backdrop MUST be transparent — an opaque one would paint over
               // (and hide) the video surface stacked beneath it.
@@ -876,7 +706,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           upNextLabel: t['playing_in']!,
                           countdown:
                               (_nextTimer?.isActive ?? false) ? _nextCountdown : null,
-                          phone: _phone,
                           onPlay: _playNextFromCard,
                           onCancel: _cancelNextCard,
                         ),
@@ -908,7 +737,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             label: t['retry'],
             autofocus: true,
             big: true,
-            phone: _phone,
             onPressed: () {
               _retry = 0;
               _autoRetries = 0;
@@ -937,9 +765,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           child: Row(children: [
             _CtrlButton(
                 icon: Icons.arrow_back,
-                phone: _phone,
                 onPressed: () => Navigator.maybePop(context)),
-            SizedBox(width: _phone ? 24 : 20),
+            const SizedBox(width: 20),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -951,26 +778,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           fontFamily: Fonts.display,
                           fontFamilyFallback: Fonts.fallback,
                           fontWeight: FontWeight.w500,
-                          fontSize: _phone ? 44 : 38,
+                          fontSize: 38,
                           color: AppColors.ink)),
                   Text(_epLabel,
                       style: TextStyle(
-                          fontSize: _phone ? 26 : 22,
+                          fontSize: 22,
                           fontWeight: FontWeight.w800,
                           color: AppColors.inkSoft)),
-                  if (_decodeInfo.isNotEmpty)
-                    Text(_decodeInfo,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                            fontSize: _phone ? 20 : 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.inkMute)),
                 ],
               ),
             ),
             Container(
               padding: EdgeInsets.symmetric(
-                  horizontal: _phone ? 26 : 20, vertical: _phone ? 15 : 11),
+                  horizontal: 20, vertical: 11),
               decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(999)),
@@ -983,7 +803,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     style: const TextStyle(color: AppColors.ink)),
               ]),
                   style: TextStyle(
-                      fontSize: _phone ? 24 : 20, fontWeight: FontWeight.w800)),
+                      fontSize: 20, fontWeight: FontWeight.w800)),
             ),
           ]),
         ),
@@ -997,15 +817,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             // the left, end on the right) even when the app is in Arabic/RTL.
             Directionality(
               textDirection: TextDirection.ltr,
-              child: _ScrubBar(
-                position: _position,
+              child: ValueListenableBuilder<Duration>(
+                valueListenable: _pos,
+                builder: (_, pos, _) => _ScrubBar(
+                position: pos,
                 duration: _duration,
-                phone: _phone,
                 onSeekBy: _seekBy,
                 onSeekToFraction: _seekToFraction,
               ),
+              ),
             ),
-            SizedBox(height: _phone ? 34 : 26),
+            const SizedBox(height: 26),
             Directionality(
               textDirection: TextDirection.ltr,
               child:
@@ -1013,33 +835,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               if (widget.args.episodes != null)
                 _CtrlButton(
                     icon: Icons.skip_previous,
-                    phone: _phone,
                     onPressed: _hasPrev ? _prev : null),
               _CtrlButton(
                   icon: Icons.replay_10,
-                  phone: _phone,
                   onPressed: () => _seekBy(-_seekStep)),
               _CtrlButton(
                 icon: _playing ? Icons.pause : Icons.play_arrow,
                 big: true,
-                phone: _phone,
                 focusNode: _playFocus,
                 onPressed: _togglePlay,
               ),
               _CtrlButton(
                   icon: Icons.forward_10,
-                  phone: _phone,
                   onPressed: () => _seekBy(_seekStep)),
               if (widget.args.episodes != null)
                 _CtrlButton(
                     icon: Icons.skip_next,
-                    phone: _phone,
                     onPressed: _hasNext ? _next : null),
-              SizedBox(width: _phone ? 34 : 26),
+              const SizedBox(width: 26),
               _CtrlButton(
                 icon: Icons.dns_outlined,
                 label: t['server'],
-                phone: _phone,
                 onPressed: () {
                   setState(() => _serverPanelOpen = true);
                 },
@@ -1057,7 +873,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: Container(
-        width: _phone ? 760 : 560,
+        width: 560,
         height: double.infinity,
         color: AppColors.bg1,
         padding: const EdgeInsets.fromLTRB(44, 80, 44, 28),
@@ -1108,7 +924,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             '${t['server']} ${servers[i]}',
                         selected: servers[i] == _server,
                         autofocus: servers[i] == _server,
-                        phone: _phone,
                         onPressed: () => _switchServer(servers[i]),
                       ),
                     ),
@@ -1119,7 +934,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             _CtrlButton(
               icon: Icons.close,
               label: t['back'],
-              phone: _phone,
               onPressed: () => setState(() => _serverPanelOpen = false),
             ),
           ],
@@ -1139,7 +953,6 @@ class _NextCard extends StatelessWidget {
   final String cancelLabel;
   final String upNextLabel;
   final int? countdown;
-  final bool phone;
   final VoidCallback onPlay;
   final VoidCallback onCancel;
   const _NextCard({
@@ -1149,7 +962,6 @@ class _NextCard extends StatelessWidget {
     required this.cancelLabel,
     required this.upNextLabel,
     required this.countdown,
-    required this.phone,
     required this.onPlay,
     required this.onCancel,
   });
@@ -1195,13 +1007,11 @@ class _NextCard extends StatelessWidget {
                 icon: Icons.play_arrow,
                 label: playLabel,
                 autofocus: true,
-                phone: phone,
                 onPressed: onPlay),
             const SizedBox(width: 12),
             _CtrlButton(
                 icon: Icons.close,
                 label: cancelLabel,
-                phone: phone,
                 onPressed: onCancel),
           ]),
         ],
@@ -1218,9 +1028,6 @@ class _CtrlButton extends StatelessWidget {
   final bool big;
   final bool autofocus;
   final FocusNode? focusNode;
-  // Enlarges every dimension for comfortable thumb tapping on phones; TVs keep
-  // the compact design sizes (viewed from across the room).
-  final bool phone;
   const _CtrlButton({
     required this.icon,
     this.label,
@@ -1228,14 +1035,13 @@ class _CtrlButton extends StatelessWidget {
     this.big = false,
     this.autofocus = false,
     this.focusNode,
-    this.phone = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final disabled = onPressed == null;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: phone ? 10 : 8),
+      padding: EdgeInsets.symmetric(horizontal: 8),
       child: Opacity(
         opacity: disabled ? 0.35 : 1,
         child: Focusable(
@@ -1244,11 +1050,11 @@ class _CtrlButton extends StatelessWidget {
           onPressed: onPressed,
           builder: (context, focused) {
             final size = big
-                ? (phone ? 124.0 : 80.0)
-                : (phone ? 96.0 : 64.0);
+                ? 80.0
+                : 64.0;
             final iconSize = big
-                ? (phone ? 58.0 : 38.0)
-                : (phone ? 44.0 : 30.0);
+                ? 38.0
+                : 30.0;
             final fg = focused ? AppColors.onFocus : AppColors.ink;
             final bg = focused
                 ? Colors.white
@@ -1264,16 +1070,16 @@ class _CtrlButton extends StatelessWidget {
                       child: Icon(icon, size: iconSize, color: fg),
                     )
                   : Container(
-                      height: phone ? 92 : 64,
-                      padding: EdgeInsets.symmetric(horizontal: phone ? 32 : 24),
+                      height: 64,
+                      padding: EdgeInsets.symmetric(horizontal: 24),
                       decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999), color: bg),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(icon, size: phone ? 40 : 28, color: fg),
-                        SizedBox(width: phone ? 14 : 10),
+                        Icon(icon, size: 28, color: fg),
+                        SizedBox(width: 10),
                         Text(label!,
                             style: TextStyle(
-                                fontSize: phone ? 28 : 20,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w800,
                                 color: fg)),
                       ]),
@@ -1293,13 +1099,11 @@ class _ScrubBar extends StatelessWidget {
   final Duration duration;
   final void Function(Duration) onSeekBy;
   final void Function(double fraction) onSeekToFraction;
-  final bool phone;
   const _ScrubBar({
     required this.position,
     required this.duration,
     required this.onSeekBy,
     required this.onSeekToFraction,
-    this.phone = false,
   });
 
   String _fmt(Duration d) {
@@ -1317,16 +1121,16 @@ class _ScrubBar extends StatelessWidget {
     final frac = duration.inMilliseconds > 0
         ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
         : 0.0;
-    final trackH = phone ? 14.0 : 8.0;
-    final thumb = phone ? 36.0 : 26.0;
-    final thumbFocused = phone ? 42.0 : 30.0;
+    final trackH = 8.0;
+    final thumb = 26.0;
+    final thumbFocused = 30.0;
     return Row(children: [
       Text(_fmt(position),
           style: TextStyle(
-              fontSize: phone ? 28 : 22,
+              fontSize: 22,
               fontWeight: FontWeight.w800,
               color: AppColors.inkSoft)),
-      SizedBox(width: phone ? 26 : 22),
+      SizedBox(width: 22),
       Expanded(
         child: Focus(
           onKeyEvent: (node, event) {
@@ -1358,7 +1162,7 @@ class _ScrubBar extends StatelessWidget {
                 onHorizontalDragStart: (d) => seekAt(d.localPosition.dx),
                 onHorizontalDragUpdate: (d) => seekAt(d.localPosition.dx),
                 child: SizedBox(
-                  height: phone ? 60 : 28,
+                  height: 28,
                   child: Stack(alignment: Alignment.centerLeft, children: [
                 Container(
                   height: trackH,
@@ -1405,10 +1209,10 @@ class _ScrubBar extends StatelessWidget {
           }),
         ),
       ),
-      SizedBox(width: phone ? 26 : 22),
+      SizedBox(width: 22),
       Text(_fmt(duration),
           style: TextStyle(
-              fontSize: phone ? 28 : 22,
+              fontSize: 22,
               fontWeight: FontWeight.w800,
               color: AppColors.inkSoft)),
     ]);
@@ -1419,14 +1223,12 @@ class _ServerOption extends StatelessWidget {
   final String label;
   final bool selected;
   final bool autofocus;
-  final bool phone;
   final VoidCallback onPressed;
   const _ServerOption({
     required this.label,
     required this.selected,
     required this.autofocus,
     required this.onPressed,
-    this.phone = false,
   });
 
   @override
@@ -1442,7 +1244,7 @@ class _ServerOption extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           child: Container(
             padding: EdgeInsets.symmetric(
-                horizontal: phone ? 32 : 26, vertical: phone ? 30 : 22),
+                horizontal: 26, vertical: 22),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(16),
@@ -1456,7 +1258,7 @@ class _ServerOption extends StatelessWidget {
             child: Row(children: [
               Text(label,
                   style: TextStyle(
-                      fontSize: phone ? 30 : 25,
+                      fontSize: 25,
                       fontWeight: FontWeight.w800,
                       color: fg)),
               const Spacer(),

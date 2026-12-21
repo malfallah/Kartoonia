@@ -3,10 +3,8 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/content_item.dart';
-import '../models/library_mode.dart';
 import '../navigation.dart';
 import '../playback.dart';
-import '../services/recommendations.dart';
 import '../services/storage_service.dart';
 import '../state/app_state.dart';
 import '../state/wcoflix_providers.dart';
@@ -56,29 +54,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // Home is on screen — the launch update prompt may now safely show.
       UpdateGate.markHomeShellUp();
       ref.read(userProvider.notifier).refresh();
-      _setupRecommendations();
       // Warm the famous-pool posters so the rows reveal smoothly as the user
       // scrolls (best-effort; covers most Home rows' art).
       if (mounted) prefetchPosters(context, ref.read(catalogProvider).popularPool());
     });
   }
 
-  /// Publish the Google TV home-screen channel + wire deep links (best-effort,
-  /// never blocks or crashes the UI).
-  Future<void> _setupRecommendations() async {
-    final catalog = ref.read(catalogProvider);
-    // Refresh the recommended channel from the popular pool (TMDB art).
-    Recommendations.publish(catalog.mostPopular(count: 20));
-    Recommendations.onDeepLink(handleDeepLink);
-    final initial = await Recommendations.initialDeepLink();
-    if (initial != null) handleDeepLink(initial);
-  }
-
   String _genreLine(ContentItem s) =>
       s.genres.take(2).map(translateGenre).join(' · ');
 
-  /// The WCOFlix content rows (no hero). Shared by the WCOFlix-only home and,
-  /// as an appended section, by Everything mode.
+  /// The WCOFlix home rows (below the hero).
   List<Widget> _wcoflixRows(BuildContext context, Map<String, String> t) {
     void open(ContentItem i) => AppNav.detail(context, i);
     final famous = ref.watch(wcoFamousProvider);
@@ -147,11 +132,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
   }
 
-  /// Everything mode: leads with the most TMDB-famous titles (with posters +
-  /// backdrops), the same way the Arabic Home ranks by popularity — a backdrop
-  /// hero + a few fame-ranked rows. Deliberately NOT the raw A–Z lists or a
-  /// "new episodes of any show" feed; the full catalog is in Browse + Search.
-  Widget _everythingHome(BuildContext context, Map<String, String> t) {
+  /// WCOFlix mode: a backdrop hero + fame-ranked rows, like the Arabic Home.
+  /// The full catalog is in Browse + Search.
+  Widget _wcoflixHome(BuildContext context, Map<String, String> t) {
     void open(ContentItem i) => AppNav.detail(context, i);
     final settings = ref.watch(settingsProvider);
     final user = ref.watch(userProvider);
@@ -247,7 +230,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           TextButton(
             onPressed: () async {
               await ref.read(storageProvider).removeProgressForItem(item.id);
-              Recommendations.removeWatchNext(item.id);
               ref.read(userProvider.notifier).refresh();
               if (ctx.mounted) Navigator.pop(ctx);
             },
@@ -270,10 +252,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.watch(catalogRevProvider); // rebuild after imports
     final t = ref.watch(stringsProvider);
     final mode = ref.watch(libraryModeProvider);
-    // WCOFlix-only mode → the WCOFlix home. Arabic modes → the Arabic home below
-    // (pools are mode-scoped in CatalogService). Everything → Arabic home with a
-    // WCOFlix section appended (see the end of this method).
-    if (mode.isWcoflixOnly) return _everythingHome(context, t);
+    if (mode.isWcoflix) return _wcoflixHome(context, t);
     final catalog = ref.watch(catalogProvider);
     final settings = ref.watch(settingsProvider);
     final user = ref.watch(userProvider);
@@ -333,41 +312,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ));
     }
 
-    // Most Popular — a daily-rotating sample of the famous pool, so the row
-    // shows a different slice of well-known titles each day.
-    final mostPopular =
-        dailyShuffled(catalog.popularPool().take(80).toList(), salt: 'most')
-            .take(30)
-            .toList();
-    rows.add(ContentRow(
-      title: t['most_popular']!,
-      count: mostPopular.length,
-      cards: [
-        for (final i in mostPopular)
-          PosterCard(
-              item: i,
-              movieLabel: t['movie']!,
-              onPressed: () => open(i)),
-      ],
-    ));
-
-    // Popular Now — drawn from the popular pool, shuffled once per day.
-    final popular =
-        dailyShuffled(catalog.popularPool().take(60).toList(), salt: 'popular')
-            .take(20)
-            .toList();
-    rows.add(ContentRow(
-      title: t['row_popular']!,
-      count: popular.length,
-      cards: [
-        for (final i in popular)
-          PosterCard(
-              item: i,
-              movieLabel: t['movie']!,
-              onPressed: () => open(i)),
-      ],
-    ));
-
     // Top 10 Today — daily rotation drawn from the popular pool.
     final top10 =
         dailyShuffled(catalog.getTop10Pool().take(40).toList(), salt: 'top10')
@@ -382,32 +326,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ],
     ));
 
-    // In the Spotlight (popular movies, landscape) — shuffled daily.
-    final spotlight = dailyShuffled(
-            catalog.popularMovies().take(30).toList(),
-            salt: 'spotlight')
-        .take(14)
-        .toList();
+    // Popular shows — shuffled daily.
+    final shows =
+        dailyShuffled(catalog.popularShows().take(60).toList(), salt: 'shows')
+            .take(24)
+            .toList();
     rows.add(ContentRow(
-      title: t['spotlight']!,
-      count: spotlight.length,
+      title: t['row_shows']!,
+      count: shows.length,
       cards: [
-        for (final m in spotlight)
-          BackdropCard(item: m, genreLine: _genreLine(m), onPressed: () => open(m)),
+        for (final s in shows)
+          PosterCard(item: s, movieLabel: t['movie']!, onPressed: () => open(s)),
       ],
     ));
 
-    // New Episodes (popular shows) — shuffled daily.
-    final newShows =
-        dailyShuffled(catalog.popularShows().take(40).toList(), salt: 'new')
-            .take(20)
-            .toList();
+    // Popular movies (landscape cards) — shuffled daily.
+    final movies = dailyShuffled(
+            catalog.popularMovies().take(30).toList(),
+            salt: 'movies')
+        .take(14)
+        .toList();
     rows.add(ContentRow(
-      title: t['row_new']!,
-      count: newShows.length,
+      title: t['row_movies']!,
+      count: movies.length,
       cards: [
-        for (final s in newShows)
-          PosterCard(item: s, movieLabel: t['movie']!, onPressed: () => open(s)),
+        for (final m in movies)
+          BackdropCard(item: m, genreLine: _genreLine(m), onPressed: () => open(m)),
       ],
     ));
 
@@ -427,22 +371,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onPressed: () => open(i)),
         ],
       ));
-    }
-
-    // Everything mode: append the WCOFlix universe as its own section below the
-    // Arabic rows (un-merged — no cross-source collapsing between universes).
-    if (mode == LibraryMode.everything) {
-      rows.add(Padding(
-        padding: const EdgeInsets.fromLTRB(Spacing.pad, 28, Spacing.pad, 4),
-        child: Text(t['mode_wcoflix']!,
-            style: const TextStyle(
-                fontFamily: Fonts.display,
-                fontFamilyFallback: Fonts.fallback,
-                fontWeight: FontWeight.w600,
-                fontSize: 34,
-                color: AppColors.ink)),
-      ));
-      rows.addAll(_wcoflixRows(context, t));
     }
 
     // Hero pool: most-popular titles with a backdrop, rotated daily.

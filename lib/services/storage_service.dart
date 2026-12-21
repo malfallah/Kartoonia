@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/catalog_source.dart';
 import '../models/library_mode.dart';
 
 /// Persistence for watchlist, watch progress (continue watching) and prefs.
@@ -49,14 +48,9 @@ class StorageService {
   static const _kProgress = 'kt/progress';
   static const _kPreferredServer = 'kt/preferredServer';
   static const _kLang = 'kt/lang';
-  static const _kPrefs = 'kt/prefs'; // motion/autoplay
-  static const _kYtKey = 'kt/ytKey'; // user-set YouTube Data API key override
-  static const _kCatalogSource = 'kt/catalogSource'; // arabicToons | stardima
+  static const _kPrefs = 'kt/prefs'; // autoplay
   static const _kEverythingMode = 'kt/everythingMode'; // legacy; migrated once
-  static const _kLibraryMode =
-      'kt/libraryMode'; // dubbed|carateen|arabic|wcoflix|everything
-  static const _kWcoflixQuality = 'kt/wcoflixQuality'; // 576p|720p|1080p
-  static const _kShaaratVideoIds = 'kt/shaaratVideoIds';
+  static const _kLibraryMode = 'kt/libraryMode'; // arabic | wcoflix
   static const _kSkippedUpdate = 'kt/skippedUpdate'; // release the user dismissed
 
   final SharedPreferences _prefs;
@@ -156,27 +150,6 @@ class StorageService {
     await _writeProgress(_readProgress()..removeWhere((_, v) => v.itemId == itemId));
   }
 
-  // ---- شارات videoId cache ----
-  // showId -> videoId, or '' as the "searched, none found" sentinel. Permanent:
-  // each show costs at most one YouTube API search ever.
-  Map<String, String> _readShaaratVideoIds() {
-    final raw = _prefs.getString(_kShaaratVideoIds);
-    if (raw == null) return {};
-    try {
-      return (jsonDecode(raw) as Map).map((k, v) => MapEntry('$k', '$v'));
-    } catch (_) {
-      return {};
-    }
-  }
-
-  /// null = never searched, '' = searched/none, non-empty = the cached videoId.
-  String? getShaaratVideoId(String showId) => _readShaaratVideoIds()[showId];
-
-  Future<void> setShaaratVideoId(String showId, String videoIdOrEmpty) async {
-    final m = _readShaaratVideoIds()..[showId] = videoIdOrEmpty;
-    await _prefs.setString(_kShaaratVideoIds, jsonEncode(m));
-  }
-
   // ---- Preferences ----
   int getPreferredServer() => _prefs.getInt(_kPreferredServer) ?? 1;
   Future<void> setPreferredServer(int n) =>
@@ -185,13 +158,6 @@ class StorageService {
   // First launch defaults to English; persisted once the user picks a language.
   String getLang() => _prefs.getString(_kLang) ?? 'en';
   Future<void> setLang(String l) => _prefs.setString(_kLang, l);
-
-  // Catalog source — which backend the catalog renders from. Defaults to
-  // Arabic Toons (the legacy source) on first launch.
-  CatalogSource getCatalogSource() =>
-      CatalogSource.fromId(_prefs.getString(_kCatalogSource));
-  Future<void> setCatalogSource(CatalogSource s) =>
-      _prefs.setString(_kCatalogSource, s.id);
 
   // Library mode scopes Home + Browse. Migrates the legacy everythingMode bool:
   // a one-time read maps true→wcoflix, false→arabic when libraryMode is unset.
@@ -205,19 +171,9 @@ class StorageService {
   Future<void> setLibraryMode(LibraryMode m) =>
       _prefs.setString(_kLibraryMode, m.id);
 
-  // Preferred WCOFlix resolution tag ('576p'|'720p'|'1080p'); default 720p.
-  String getWcoflixQuality() => _prefs.getString(_kWcoflixQuality) ?? '720p';
-  Future<void> setWcoflixQuality(String tag) =>
-      _prefs.setString(_kWcoflixQuality, tag);
-
-  // YouTube Data API key override. Empty => use the bundled default key.
-  String getYoutubeKey() => _prefs.getString(_kYtKey) ?? '';
-  Future<void> setYoutubeKey(String k) => _prefs.setString(_kYtKey, k.trim());
-  Future<void> clearYoutubeKey() => _prefs.remove(_kYtKey);
-
   Map<String, String> getPrefs() {
     final raw = _prefs.getString(_kPrefs);
-    final defaults = {'motion': 'off', 'autoplay': 'on', 'shaarat': 'video'};
+    final defaults = {'autoplay': 'on'};
     if (raw == null) return defaults;
     try {
       final m = (jsonDecode(raw) as Map).cast<String, dynamic>();
