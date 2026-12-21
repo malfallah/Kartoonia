@@ -434,6 +434,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (dur <= 0) return;
     _restored = true;
     final saved = ref.read(storageProvider).getProgress(_pageUrl);
+    debugPrint('Kartoonia: saved progress ${saved?.currentTime}s of ${dur}s');
     if (saved != null &&
         saved.currentTime > 10 &&
         saved.currentTime < dur - 10) {
@@ -445,6 +446,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// seconds later that playback continued from there; re-seek up to
   /// [retries] more times if the stream dropped it.
   void _seekToResume(Duration target, int reqId, int retries) {
+    debugPrint('Kartoonia: resume to $target (retries left $retries)');
     _player.seek(target);
     _pos.value = target;
     final seeks = _userSeeks;
