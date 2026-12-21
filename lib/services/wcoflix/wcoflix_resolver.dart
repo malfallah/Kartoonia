@@ -121,8 +121,18 @@ Future<List<WcoStream>> resolveWcoflix(
   final io = http ?? _RealHttp();
   final headers = {'User-Agent': kWcoflixUserAgent};
 
-  final epHtml = await io.get(pageUrl, headers: headers);
+  var epHtml = await io.get(pageUrl, headers: headers);
   var embed = pickEmbedIframe(epHtml);
+  if (embed == null) {
+    // A movie's catalog path is often its TITLE page, which lists a single
+    // watch link ("<Movie> English Dubbed") instead of embedding the player.
+    // Follow that link once and look for the player there.
+    final watch = movieWatchLink(epHtml, pageUrl);
+    if (watch != null) {
+      epHtml = await io.get(watch, headers: headers);
+      embed = pickEmbedIframe(epHtml);
+    }
+  }
   if (embed == null) {
     throw const WcoflixResolveException('no player iframe on the episode page');
   }
@@ -254,4 +264,27 @@ Future<String?> _resolveGetvidRedirect(
   } catch (_) {
     return null;
   }
+}
+
+final _reWatchAnchor = RegExp(
+  r'<a\s+href="([^"]+)"[^>]*\bclass="[^"]*\b(?:sonra|dark-episode-item)\b[^"]*"[^>]*>(.*?)</a>',
+  dotAll: true,
+);
+
+/// The watch link on a title page that has no player of its own (how WCOFlix
+/// lists most movies): the first episode-style anchor, preferring an English
+/// dubbed one. Null when the page lists none. [pageUrl] resolves relative
+/// links and is never returned itself.
+String? movieWatchLink(String html, String pageUrl) {
+  final base = Uri.tryParse(pageUrl);
+  String? first;
+  for (final m in _reWatchAnchor.allMatches(html)) {
+    final href = m.group(1)!.replaceAll('&amp;', '&');
+    final url = base == null ? href : base.resolve(href).toString();
+    if (url == pageUrl || url.endsWith('#')) continue;
+    first ??= url;
+    final text = m.group(2)!.toLowerCase();
+    if (text.contains('dub') || url.toLowerCase().contains('dub')) return url;
+  }
+  return first;
 }

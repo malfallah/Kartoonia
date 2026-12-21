@@ -252,7 +252,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // expired when playback finally starts, so the controls stay on screen
       // until the user presses a key. Flashing here makes them hide on their own.
       _flashControls();
-    } catch (_) {
+    } catch (e) {
+      // Logged so a failing source can be diagnosed over adb (`adb logcat`).
+      debugPrint('Kartoonia: ${widget.args.source.id} server $server failed: $e');
       // Resolve/open/init failed or timed out. The shared player keeps its
       // decoder — nothing to release — so just decide what to try next.
       if (id != _reqId || !mounted) return;

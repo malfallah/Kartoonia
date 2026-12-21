@@ -150,4 +150,42 @@ void main() {
     expect(streams.single.type, 'hls');
     expect(streams.single.url, 'https://h.example/vid/master.m3u8');
   });
+
+  test('movie title page without a player follows its watch link', () async {
+    const titlePage = '<h1>Ratatouille</h1>'
+        '<a href="https://www.wcoflix.tv/ratatouille-english-subbed" '
+        'class="sonra" rel="bookmark">Ratatouille English Subbed</a>'
+        '<a href="https://www.wcoflix.tv/ratatouille-english-dubbed" '
+        'class="sonra" rel="bookmark">Ratatouille English Dubbed</a>';
+    final io = _FakeHttp({
+      'ratatouille-english-dubbed': _episode,
+      'wcoflix.tv/ratatouille': titlePage,
+      'video-js': _player,
+      'getvidlink.php': _getvidJson,
+      'advertisement.js': '',
+    });
+    final streams =
+        await resolveWcoflix('https://www.wcoflix.tv/ratatouille', http: io);
+    expect(streams, isNotEmpty);
+    expect(io.gets.any((u) => u.contains('ratatouille-english-dubbed')), isTrue,
+        reason: 'the dubbed watch link is preferred');
+  });
+
+  group('movieWatchLink', () {
+    const page = 'https://www.wcoflix.tv/up';
+    test('prefers a dubbed link, resolves relative hrefs', () {
+      const html = '<a href="/up-english-subbed" class="sonra">Up Subbed</a>'
+          '<a href="/up-english-dubbed" class="sonra">Up English Dubbed</a>';
+      expect(movieWatchLink(html, page),
+          'https://www.wcoflix.tv/up-english-dubbed');
+    });
+    test('falls back to the first watch link', () {
+      const html = '<a href="/up-movie" class="dark-episode-item"><span>Up</span></a>';
+      expect(movieWatchLink(html, page), 'https://www.wcoflix.tv/up-movie');
+    });
+    test('null when the page lists nothing, never the page itself', () {
+      expect(movieWatchLink('<p>nothing</p>', page), isNull);
+      expect(movieWatchLink('<a href="$page" class="sonra">Up</a>', page), isNull);
+    });
+  });
 }

@@ -96,13 +96,15 @@ final userProvider =
 class BrowseState {
   final String kind; // 'tv' | 'movies' | 'mylist'
   final String? letter;
-  final String alphaScript; // 'en' | 'ar'
+  /// 'en' | 'ar', or null until the user picks one (then the screen chooses:
+  /// English letters for the English library, Arabic otherwise).
+  final String? alphaScript;
   final String? category; // Stardima category filter (null = all)
 
   const BrowseState(
       {this.kind = 'tv',
       this.letter,
-      this.alphaScript = 'ar',
+      this.alphaScript,
       this.category});
   BrowseState copy(
           {String? kind,

@@ -61,7 +61,7 @@ class BrowseScreen extends ConsumerWidget {
       typeItems = catalog.browse(kind);
     }
 
-    final script = browse.alphaScript;
+    final script = browse.alphaScript ?? (wco ? 'en' : 'ar');
     final letter = browse.letter;
     final category = browse.category;
 
