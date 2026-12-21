@@ -93,6 +93,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   // String-table key of the error message ('failedAllServers' by default).
   String _errorKey = 'failedAllServers';
   bool _restored = false;
+  // Set when a load succeeds; the resume seek runs on the first real
+  // position tick after that (see [_subscribe]).
+  bool _restorePending = false;
   // Bumped by every user seek, so the resume check never undoes one.
   int _userSeeks = 0;
   bool _ended = false;
@@ -163,6 +166,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       svc.positionLive.listen((pos) {
         if (!mounted) return;
         _pos.value = pos;
+        // Resume only once playback has really started: a seek sent while
+        // the stream is still starting is reported as done and then lost
+        // (seen on a TV: position read 2:18, playback carried on from 0:01).
+        if (_restorePending &&
+            !_loading &&
+            pos > const Duration(milliseconds: 500)) {
+          _restorePending = false;
+          _maybeRestore();
+        }
         _maybeStartAutoNext();
       }),
       // Restore is NOT triggered from here: during a load this stream can still
@@ -211,6 +223,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _loading = true;
       _error = false;
       _restored = false;
+      _restorePending = false;
       _ended = false;
       _advancing = false;
       _server = server;
@@ -258,10 +271,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _playing = st.playing;
         if (st.duration > Duration.zero) _duration = st.duration;
       });
-      // Playback is live — apply the saved-progress seek now. (The duration
-      // stream listener can't do it: it also sees the previous media's stale
-      // duration while the shared player is being swapped.)
-      _maybeRestore();
+      // Playback is live: the saved-progress seek runs on the first real
+      // position tick (see [_subscribe]).
+      _restorePending = true;
       _retry = 0;
       _autoRetries = 0;
       // Re-arm the auto-hide timer now that playback is actually ready. Without
@@ -429,15 +441,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// Seek to the resume point and confirm it took. A seek sent while a stream
-  /// is still opening can be dropped by the player (seen on a TV box on the
-  /// first play after launch: it jumped to the spot, then back to 0:00), so
-  /// check shortly after and re-seek up to [retries] more times.
+  /// Seek to the resume point and confirm from the real position a few
+  /// seconds later that playback continued from there; re-seek up to
+  /// [retries] more times if the stream dropped it.
   void _seekToResume(Duration target, int reqId, int retries) {
     _player.seek(target);
     _pos.value = target;
     final seeks = _userSeeks;
-    Future.delayed(const Duration(milliseconds: 1500), () {
+    Future.delayed(const Duration(seconds: 3), () {
       if (!mounted || reqId != _reqId || retries <= 0) return;
       if (seeks != _userSeeks) return; // the user moved it themselves
       final at = _player.state.position;
