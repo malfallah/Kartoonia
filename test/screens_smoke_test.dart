@@ -8,7 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoonia/app.dart';
 import 'package:kartoonia/models/library_mode.dart';
+import 'package:kartoonia/screens/browse_screen.dart';
+import 'package:kartoonia/screens/detail_screen.dart';
 import 'package:kartoonia/screens/home_screen.dart';
+import 'package:kartoonia/screens/search_screen.dart';
+import 'package:kartoonia/screens/settings_screen.dart';
 import 'package:kartoonia/services/catalog_service.dart';
 import 'package:kartoonia/services/storage_service.dart';
 import 'package:kartoonia/state/app_state.dart';
@@ -29,6 +33,7 @@ void main() {
   setUpAll(() async {
     // The image cache stores files via path_provider; give it a temp dir.
     final tmp = Directory.systemTemp.createTempSync('kt_smoke');
+    addTearDown(() => tmp.deleteSync(recursive: true));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
             const MethodChannel('plugins.flutter.io/path_provider'),
@@ -90,22 +95,37 @@ void main() {
       await key(tester, LogicalKeyboardKey.select);
       await pumpFor(tester, const Duration(seconds: 1));
       await shot(tester, '${lang}_3_detail');
+      expect(find.byType(DetailScreen), findsOneWidget);
       await key(tester, LogicalKeyboardKey.arrowDown, times: 3);
       await shot(tester, '${lang}_4_detail_episodes');
-      await key(tester, LogicalKeyboardKey.escape);
+      // The remote's Back button arrives as a system back (pop route).
+      await tester.binding.handlePopRoute();
       await pumpFor(tester, const Duration(seconds: 1));
+      expect(find.byType(DetailScreen), findsNothing);
+
+      // The Top 10 row lays out lazily; scroll it to the end so rank 10 (the
+      // widest numeral) is laid out too.
+      final top10Scroll = tester.state<ScrollableState>(find
+          .ancestor(
+              of: find.byType(Top10Card).first,
+              matching: find.byType(Scrollable))
+          .first);
+      top10Scroll.position.jumpTo(top10Scroll.position.maxScrollExtent);
+      await tester.pump();
+      expect(find.text('10'), findsOneWidget, reason: 'rank 10 laid out');
 
       final t = container.read(stringsProvider);
-      Future<void> tab(String label, String shotName) async {
+      Future<void> tab(String label, String shotName, Type screen) async {
         await tester.tap(find.text(label).first);
         await pumpFor(tester, const Duration(seconds: 1));
         await shot(tester, shotName);
+        expect(find.byType(screen), findsOneWidget, reason: shotName);
       }
 
-      await tab(t['nav_tv']!, '${lang}_5_browse_tv');
-      await tab(t['nav_movies']!, '${lang}_6_browse_movies');
-      await tab(t['nav_mylist']!, '${lang}_7_mylist');
-      await tab(t['nav_search']!, '${lang}_8_search');
+      await tab(t['nav_tv']!, '${lang}_5_browse_tv', BrowseScreen);
+      await tab(t['nav_movies']!, '${lang}_6_browse_movies', BrowseScreen);
+      await tab(t['nav_mylist']!, '${lang}_7_mylist', BrowseScreen);
+      await tab(t['nav_search']!, '${lang}_8_search', SearchScreen);
       container.read(searchProvider.notifier).setQuery(lang == 'ar' ? 'نار' : 'naruto');
       await pumpFor(tester, const Duration(milliseconds: 500));
       expect(find.byType(PosterCard), findsWidgets, reason: 'search finds titles');
@@ -114,13 +134,14 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings));
       await pumpFor(tester, const Duration(seconds: 1));
       await shot(tester, '${lang}_10_settings');
+      expect(find.byType(SettingsScreen), findsOneWidget);
 
       // English library: switch mode and render its Home and Browse.
       await container.read(libraryModeProvider.notifier).set(LibraryMode.wcoflix);
-      await tab(t['nav_home']!, '${lang}_11_home_english');
-      await tab(t['nav_tv']!, '${lang}_12_browse_english');
+      await tab(t['nav_home']!, '${lang}_11_home_english', HomeScreen);
+      await tab(t['nav_tv']!, '${lang}_12_browse_english', BrowseScreen);
       await container.read(libraryModeProvider.notifier).set(LibraryMode.arabic);
-      await tab(t['nav_home']!, '${lang}_13_home_back');
+      await tab(t['nav_home']!, '${lang}_13_home_back', HomeScreen);
 
       expect(tester.takeException(), isNull);
       // Unmount and dispose so periodic refresh timers are cancelled, and let

@@ -8,6 +8,9 @@ import 'wcoflix/wcoflix_resolver.dart';
 /// headers the CDN requires, with a small label/number for the server picker.
 class PlayableServer {
   final int number;
+
+  /// Shown in the server picker (e.g. a host name or '720p'). Empty means the
+  /// player shows its own localized `Server <number>`.
   final String label;
   final String url;
   final Map<String, String> headers;
@@ -39,7 +42,8 @@ Future<List<PlayableServer>> resolvePlayback(
         for (final s in servers)
           PlayableServer(
             number: s.serverNumber,
-            label: 'Server ${s.serverNumber}',
+            // Empty: the player shows its localized "Server N".
+            label: '',
             url: s.rawUrl,
             headers: kStreamHeaders,
           ),

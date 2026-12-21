@@ -552,6 +552,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _flashControls();
   }
 
+  String _serverLabel(int n, Map<String, String> t) {
+    final label = _serverMap[n]?.label ?? '';
+    return label.isEmpty ? '${t['server']} $n' : label;
+  }
+
   void _switchServer(int n) {
     setState(() {
       _serverPanelOpen = false;
@@ -799,7 +804,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     text: '${t['nowPlaying']} ',
                     style: const TextStyle(color: AppColors.inkSoft)),
                 TextSpan(
-                    text: _serverMap[_server]?.label ?? '${t['server']} $_server',
+                    text: _serverLabel(_server, t),
                     style: const TextStyle(color: AppColors.ink)),
               ]),
                   style: TextStyle(
@@ -920,8 +925,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: _ServerOption(
-                        label: _serverMap[servers[i]]?.label ??
-                            '${t['server']} ${servers[i]}',
+                        label: _serverLabel(servers[i], t),
                         selected: servers[i] == _server,
                         autofocus: servers[i] == _server,
                         onPressed: () => _switchServer(servers[i]),
