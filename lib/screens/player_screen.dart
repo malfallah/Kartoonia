@@ -93,6 +93,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   // String-table key of the error message ('failedAllServers' by default).
   String _errorKey = 'failedAllServers';
   bool _restored = false;
+  // Bumped by every user seek, so the resume check never undoes one.
+  int _userSeeks = 0;
   bool _ended = false;
 
   // Position ticks arrive many times a second. They update only this notifier
@@ -406,8 +408,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (saved != null &&
         saved.currentTime > 10 &&
         saved.currentTime < dur - 10) {
-      _player.seek(Duration(seconds: saved.currentTime.round()));
+      _seekToResume(Duration(seconds: saved.currentTime.round()), _reqId, 2);
     }
+  }
+
+  /// Seek to the resume point and confirm it took. A seek sent while a stream
+  /// is still opening can be dropped by the player (seen on a TV box on the
+  /// first play after launch: it jumped to the spot, then back to 0:00), so
+  /// check shortly after and re-seek up to [retries] more times.
+  void _seekToResume(Duration target, int reqId, int retries) {
+    _player.seek(target);
+    _pos.value = target;
+    final seeks = _userSeeks;
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (!mounted || reqId != _reqId || retries <= 0) return;
+      if (seeks != _userSeeks) return; // the user moved it themselves
+      final at = _player.state.position;
+      if (at < target - const Duration(seconds: 5)) {
+        _seekToResume(target, reqId, retries - 1);
+      }
+    });
   }
 
   void _saveProgress() {
@@ -564,6 +584,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     var target = _position + delta;
     if (target < Duration.zero) target = Duration.zero;
     if (_duration > Duration.zero && target > _duration) target = _duration;
+    _userSeeks++;
     _player.seek(target);
     _pos.value = target;
     _flashControls();
@@ -576,6 +597,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final clamped = fraction.clamp(0.0, 1.0);
     final target = Duration(
         milliseconds: (_duration.inMilliseconds * clamped).round());
+    _userSeeks++;
     _player.seek(target);
     _pos.value = target;
     _flashControls();
