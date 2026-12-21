@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import '../playback_error_policy.dart';
 import 'wcoflix_config.dart';
 import 'wcoflix_domain.dart';
 import 'wcoflix_http.dart';
@@ -124,6 +125,11 @@ Future<List<WcoStream>> resolveWcoflix(
   final epHtml = await io.get(pageUrl, headers: headers);
   var embed = pickEmbedIframe(epHtml);
   if (embed == null) {
+    // WCOFlix now serves some titles (all movies checked, 2026-12) to its
+    // premium members only: the page carries this notice instead of a player.
+    if (isPremiumOnlyPage(epHtml)) {
+      throw const PlaybackUnavailable('premium_only');
+    }
     throw const WcoflixResolveException('no player iframe on the episode page');
   }
   embed = embed.replaceAll('&#038;', '&').replaceAll('&amp;', '&');
@@ -255,3 +261,7 @@ Future<String?> _resolveGetvidRedirect(
     return null;
   }
 }
+
+/// True for WCOFlix's "This Video Is for Premium Users" page (no player).
+bool isPremiumOnlyPage(String html) =>
+    html.contains('for Premium Users') && pickEmbedIframe(html) == null;

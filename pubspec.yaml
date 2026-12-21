@@ -11,8 +11,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
-
   # State management
   flutter_riverpod: ^2.6.1
 
@@ -35,13 +33,11 @@ dependencies:
   # /api/episode source is returned as {iv, encryptedData}).
   encrypt: ^5.0.3
 
-  # Remote-catalog cache location (app support dir)
+  # Temp dir for the in-app update APK download
   path_provider: ^2.1.5
 
-  # The trailer/theme-song YouTube player
   # Persistence
   shared_preferences: ^2.3.3
-  youtube_explode_dart: ^3.1.0
 
   # In-app update check (reads GitHub Releases, opens the APK/download)
   package_info_plus: ^8.0.0
@@ -70,13 +66,8 @@ flutter:
     - assets/arabictoons_catalog.json
     - assets/stardima_catalog.json
     - assets/carateen_catalog.json
-    - assets/carateen_music.json
     - assets/wcoflix_snapshot.json
     - assets/wcoflix_catalog.json
-    # Room art with the CRT screen punched out (transparent hole): the theme
-    # video is drawn UNDER these so the painted TV frame covers its edges.
-    - assets/tv-clean-cut.png
-    - assets/phone-clean-cut.png
 
   fonts:
     - family: Fredoka

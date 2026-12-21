@@ -7,13 +7,13 @@
 // library (~13k titles), not the capped sample the old snapshot held, so
 // Everything mode shows everything instantly and offline.
 //
-// Run:  dart run tool/wcoflix_scrape.dart
+// Run:  dart run scripts/wcoflix_scrape.dart
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import '../lib/services/wcoflix/wcoflix_config.dart';
-import '../lib/services/wcoflix/wcoflix_domain.dart';
-import '../lib/services/wcoflix/wcoflix_parsers.dart';
+import 'package:kartoonia/services/wcoflix/wcoflix_config.dart';
+import 'package:kartoonia/services/wcoflix/wcoflix_domain.dart';
+import 'package:kartoonia/services/wcoflix/wcoflix_parsers.dart';
 
 /// key -> (path, parser)
 final _routes = <String, (String, List<WcoLink> Function(String))>{

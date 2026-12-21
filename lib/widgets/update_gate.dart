@@ -24,7 +24,7 @@ class UpdateGate extends ConsumerStatefulWidget {
   final Widget child;
   const UpdateGate({super.key, required this.child});
 
-  /// Completed by the home shell's first frame (TV HomeScreen / PhoneRoot).
+  /// Completed by the home screen's first frame.
   /// The automatic prompt waits for this: showing the dialog any earlier races
   /// the splash's pushReplacement, which replaces the TOPMOST route — i.e. a
   /// dialog shown over the splash gets dismissed the moment the app loads.
@@ -100,7 +100,7 @@ class UpdateFlow {
     return true;
   }
 
-  static const _installChannel = MethodChannel('kartoonia/reco');
+  static const _installChannel = MethodChannel('kartoonia/app');
 
   /// Download the release APK in-app (progress dialog) and hand it to the
   /// system package installer. Any failure — no APK asset, network error,

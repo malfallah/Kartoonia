@@ -5,11 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kartoonia/models/carateen_adapter.dart';
-import 'package:kartoonia/models/carateen_music.dart';
 import 'package:kartoonia/models/catalog_source.dart';
-import 'package:kartoonia/models/content_item.dart';
 import 'package:kartoonia/services/carateen_resolver.dart';
-import 'package:kartoonia/services/shaarat_feed.dart';
 
 void main() {
   group('parseCarateenPlayUrl', () {
@@ -299,87 +296,6 @@ void main() {
       expect(s.seasonCount, 2);
       expect(s.episodes.first.episodeUrl,
           'https://carateen.tv/watch/sp/175/12896');
-    });
-  });
-
-  group('parseCarateenMusic', () {
-    test('flattens album tracks in track order', () {
-      final tracks = parseCarateenMusic({
-        'albums': [
-          {
-            'id': 'nostalgia',
-            'tracks': [
-              {'track': 2, 'title': 'b', 'url': 'u2', 'duration': 10},
-              {'track': 1, 'title': 'a', 'artist': 'x', 'url': 'u1'},
-            ]
-          }
-        ]
-      });
-      expect(tracks.map((t) => t.track).toList(), [1, 2]);
-      expect(tracks.first.title, 'a');
-      expect(tracks.first.artist, 'x');
-    });
-  });
-
-  group('shaaratItemQueue', () {
-    // shaaratQueue only surfaces famous + animated shows, so give each a
-    // qualifying TMDB (distinct id so they aren't deduped).
-    Show show(String id) => Show(
-          id: id,
-          title: 'S$id',
-          thumbnailUrl: '',
-          description: '',
-          tmdb: TmdbData(
-            tmdbId: int.parse(id),
-            voteCount: 100,
-            tmdbGenres: const ['Animation'],
-          ),
-          totalEpisodes: 0,
-          seasonCount: 0,
-          seasons: const [],
-          episodes: const [],
-          source: CatalogSource.carateen,
-        );
-    CarateenTrack track(int n) => CarateenTrack(
-        track: n,
-        title: 'T$n',
-        artist: 'a',
-        album: 'x',
-        duration: 1,
-        url: 'u$n',
-        cover: 'c$n');
-
-    test('interleaves music through the show reels and drops nothing', () {
-      final q = shaaratItemQueue(
-        [show('1'), show('2'), show('3'), show('4'), show('5'), show('6')],
-        [track(1), track(2)],
-        (_) => null,
-        musicEvery: 3,
-      );
-      final music = q.where((e) => e.isMusic).toList();
-      expect(music, hasLength(2)); // both tracks present
-      // A music entry sits after every 3rd show, so index 3 is the first music.
-      expect(q[3].isMusic, isTrue);
-      // Unlinked tracks can't be entered.
-      expect(music.every((e) => !e.canEnter), isTrue);
-    });
-
-    test('default interleave favours the music: one track every 2 shows', () {
-      final q = shaaratItemQueue(
-        [show('1'), show('2'), show('3'), show('4'), show('5'), show('6')],
-        [track(1), track(2), track(3)],
-        (_) => null,
-      );
-      // shows at 0,1 then music at 2; shows at 3,4 then music at 5; ...
-      expect(q[2].isMusic, isTrue);
-      expect(q[5].isMusic, isTrue);
-      expect(q.where((e) => e.isMusic), hasLength(3));
-    });
-
-    test('with no shows, the feed is just the music', () {
-      final q = shaaratItemQueue(const [], [track(1), track(2)], (_) => null);
-      expect(q, hasLength(2));
-      expect(q.every((e) => e.isMusic), isTrue);
     });
   });
 }

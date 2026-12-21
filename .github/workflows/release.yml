@@ -37,6 +37,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Never ship a build that fails analysis or tests.
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
       # Release signing uses the committed keystore (android/app/kartoonia-release.jks
       # + android/key.properties). It is deliberately in the repo so EVERY build —
       # local and CI — is signed with the SAME key; the in-app updater installs

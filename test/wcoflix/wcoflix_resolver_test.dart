@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartoonia/services/wcoflix/wcoflix_quality.dart';
+import 'package:kartoonia/services/playback_error_policy.dart';
 import 'package:kartoonia/services/wcoflix/wcoflix_resolver.dart';
 
 /// Fake I/O that serves canned bodies by URL substring, records POSTs, and
@@ -149,5 +150,22 @@ void main() {
     final streams = await resolveWcoflix('https://x/ep', http: io);
     expect(streams.single.type, 'hls');
     expect(streams.single.url, 'https://h.example/vid/master.m3u8');
+  });
+
+  test('a premium-only page fails at once with PlaybackUnavailable', () async {
+    const premium = '<h2>This Video Is for Premium Users</h2>'
+        '<iframe src="https://user.wcoflix.tv/check-login" id="login-checker">';
+    final io = _FakeHttp({'ratatouille': premium});
+    await expectLater(
+      resolveWcoflix('https://www.wcoflix.tv/ratatouille', http: io),
+      throwsA(isA<PlaybackUnavailable>()
+          .having((e) => e.messageKey, 'messageKey', 'premium_only')),
+    );
+    expect(io.gets, hasLength(1), reason: 'no embed handshake is attempted');
+  });
+
+  test('isPremiumOnlyPage ignores normal episode pages', () {
+    expect(isPremiumOnlyPage(_episode), isFalse);
+    expect(isPremiumOnlyPage('<h2>This Video Is for Premium Users</h2>'), isTrue);
   });
 }

@@ -11,9 +11,6 @@
     native <methods>;
 }
 
-# AndroidX TV Provider rules
--keep class androidx.tvprovider.** { *; }
-
 # General Android rules
 -keepattributes SourceFile,LineNumberTable
 -keepattributes *Annotation*
@@ -29,13 +26,6 @@
 -keepnames class * extends android.os.Parcelable {
     public static final *** CREATOR;
 }
-
-# Video Player (ExoPlayer) rules
--keep class com.google.android.exoplayer2.** { *; }
--dontwarn com.google.android.exoplayer2.**
-
-# WebView rules
--keep class android.webkit.** { *; }
 
 # Fix "Missing classes" errors for Play Core (common in Flutter)
 -dontwarn com.google.android.play.core.**

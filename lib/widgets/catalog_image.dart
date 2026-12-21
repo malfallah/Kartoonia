@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../theme/theme.dart';
@@ -34,15 +36,24 @@ class CatalogImage extends StatelessWidget {
 
   Widget _image(String u, {Widget Function()? onError}) => LayoutBuilder(
         builder: (context, constraints) {
-          // Decode at the size we actually paint, not the source's native
-          // resolution. Full-res poster/backdrop bitmaps (the carousel swaps a
-          // fresh backdrop every few seconds) bloat memory and cause GC-driven
-          // jank after a while; capping the decode width to the display size
-          // keeps each bitmap small. Height follows via the aspect ratio.
-          final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+          // Decode at the size we actually paint, in PHYSICAL pixels, not the
+          // source's native resolution: full-size bitmaps bloat memory and
+          // cause GC jank on TV sticks. Layout happens on the 1920×1080 design
+          // canvas, which TvScaler then shrinks to the panel, so the physical
+          // width is the canvas width × (physical screen / canvas), not
+          // × devicePixelRatio (that over-decodes 2× per side on a density-2
+          // TV). Height follows via the aspect ratio.
+          final mq = MediaQuery.maybeOf(context);
+          final physW = mq == null
+              ? kCanvasW
+              : mq.size.width * mq.devicePixelRatio;
+          final physH = mq == null
+              ? kCanvasH
+              : mq.size.height * mq.devicePixelRatio;
+          final scale = math.min(physW / kCanvasW, physH / kCanvasH);
           final w = constraints.maxWidth;
-          final cacheW = w.isFinite && w > 0
-              ? (w * dpr).round().clamp(16, 1920)
+          final cacheW = w.isFinite && w > 0 && scale > 0
+              ? (w * scale).round().clamp(16, 1920)
               : null;
           return CachedNetworkImage(
             imageUrl: u,

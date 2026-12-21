@@ -9,17 +9,17 @@
 // Runs matches in PARALLEL (bounded pool) with rate-limit backoff, and
 // CHECKPOINTS after every batch so a long run can resume where it left off.
 //
-//   TMDB_API_KEY=<v3 key>  dart run tool/wcoflix_enrich.dart
+//   TMDB_API_KEY=<v3 key>  dart run scripts/wcoflix_enrich.dart
 //
 // Optional: pass a comma list of snapshot keys to limit scope, e.g.
-//   dart run tool/wcoflix_enrich.dart popular,movies
+//   dart run scripts/wcoflix_enrich.dart popular,movies
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import '../lib/services/wcoflix/wcoflix_titles.dart';
+import 'package:kartoonia/services/wcoflix/wcoflix_titles.dart';
 
 const _out = 'assets/wcoflix_catalog.json';
-const _progress = 'tool/enrich_progress.json'; // live status for the GUI viewer
+const _progress = 'scripts/enrich_progress.json'; // live status for the GUI viewer
 const _poolSize = 16; // concurrent TMDB requests
 const _matchGate = 0.5; // min normalized-title similarity to accept a match
 
@@ -115,7 +115,9 @@ Future<void> main(List<String> args) async {
       if (!next((t, p) {
         title = t;
         path = p;
-      })) return;
+      })) {
+        return;
+      }
       final block = await _enrich(client, key, title!);
       processed++;
       if (block != null) {

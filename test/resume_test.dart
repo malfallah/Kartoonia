@@ -7,7 +7,6 @@ Episode _ep(int n) => Episode(
       episodeNumber: n,
       episodeTitle: 'E$n',
       episodeUrl: 'u$n',
-      servers: const [],
       seasonNumber: 1,
     );
 

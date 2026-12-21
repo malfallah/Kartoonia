@@ -117,17 +117,19 @@ class PosterCard extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(Radii.card),
-                      // Keep the blur radius modest: large-radius BoxShadows are
-                      // rasterized every frame and are the single biggest GPU
-                      // cost when a row of cards scrolls/animates on a weak TV
-                      // GPU. A tighter shadow reads the same at 10-foot distance.
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: focused ? 0.7 : 0.5),
-                          blurRadius: focused ? 22 : 14,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+                      // Shadow only on the focused card: blurred shadows are
+                      // rasterized as rows scroll and are the biggest GPU cost
+                      // on a weak TV box, and an unfocused card's shadow is
+                      // invisible on the dark background anyway.
+                      boxShadow: focused
+                          ? const [
+                              BoxShadow(
+                                color: Color(0xB3000000),
+                                blurRadius: 22,
+                                offset: Offset(0, 10),
+                              ),
+                            ]
+                          : null,
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.card),
@@ -332,21 +334,36 @@ class Top10Card extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Transform.translate(
-                  offset: const Offset(34, 0), // overlap the poster
-                  child: Text(
-                    '$rank',
-                    style: TextStyle(
-                      fontFamily: Fonts.display,
-                      fontWeight: FontWeight.w700,
-                      fontSize: Dims.top10RankSize,
-                      height: 0.72,
-                      foreground: Paint()
-                        ..style = PaintingStyle.stroke
-                        ..strokeWidth = 5
-                        ..color = focused
-                            ? Colors.white
-                            : const Color(0xA6ADB8E0),
+                // The numeral fills the space beside the poster and shrinks
+                // to fit there ("10" is wider than one digit), nudged toward
+                // the poster so it overlaps it in either text direction.
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    child: Transform.translate(
+                      offset: Offset(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? -34
+                              : 34,
+                          0),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$rank',
+                          style: TextStyle(
+                            fontFamily: Fonts.display,
+                            fontWeight: FontWeight.w700,
+                            fontSize: Dims.top10RankSize,
+                            height: 0.72,
+                            foreground: Paint()
+                              ..style = PaintingStyle.stroke
+                              ..strokeWidth = 5
+                              ..color = focused
+                                  ? Colors.white
+                                  : const Color(0xA6ADB8E0),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

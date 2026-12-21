@@ -172,7 +172,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
     final t = widget.t;
     final parts = <String>[];
     if (s.year != null) parts.add('${s.year}');
-    final g = s.genres.take(2).map(translateGenre).join(' · ');
+    final g = s.genres.take(2).map((g) => translateGenre(context, g)).join(' · ');
     if (g.isNotEmpty) parts.add(g);
     if (s is Show) {
       parts.add('${s.seasonCount} ${t['season']}');

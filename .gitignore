@@ -48,5 +48,6 @@ app.*.map.json
 .superpowers/
 
 # Transient enrichment progress status (regenerated each run)
-tool/enrich_progress.json
+scripts/enrich_progress.json
 .claude/
+tmdb_key.txt

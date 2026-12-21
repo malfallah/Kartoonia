@@ -1,5 +1,5 @@
 /// Device performance class, detected once in main() (total RAM via the
-/// `kartoonia/reco` channel) and read wherever behavior scales down on weak
+/// `kartoonia/app` channel) and read wherever behavior scales down on weak
 /// hardware: HLS quality cap (PlayerService), hero autoplay cadence
 /// (HeroCarousel), image-cache sizing (main).
 ///

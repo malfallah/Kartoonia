@@ -10,7 +10,7 @@ import 'kartoonia_brand.dart';
 
 /// Persistent top navigation bar (design `.topbar`). Hidden on the player.
 class TopBar extends ConsumerWidget {
-  /// One of: home, search, tv, movies, mylist, import, settings, ''.
+  /// One of: home, search, tv, movies, mylist, settings, ''.
   final String current;
   const TopBar({super.key, required this.current});
 
@@ -51,10 +51,6 @@ class TopBar extends ConsumerWidget {
               label: t['nav_movies']!,
               active: current == 'movies',
               onPressed: () => AppNav.browse(context, 'movies')),
-          _NavItem(
-              label: t['nav_shaarat']!,
-              active: current == 'shaarat',
-              onPressed: () => AppNav.shaarat(context)),
           _NavItem(
               label: t['nav_mylist']!,
               active: current == 'mylist',

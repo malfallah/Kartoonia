@@ -6,13 +6,12 @@ import '../theme/theme.dart';
 import '../widgets/kartoonia_brand.dart';
 import '../widgets/tv_scaler.dart';
 import 'home_screen.dart';
-import 'phone/phone_root.dart';
 
 /// Branded splash shown briefly while the app settles (catalog + storage are
 /// loaded in main() before the first frame). The mark pops in, the wordmark and
 /// tagline rise behind it, soft brand-coloured orbs drift in the background, and
-/// a gradient dot-loader pulses — then it routes to the TV home (D-pad 1920×1080
-/// canvas) or the portrait phone shell depending on form factor.
+/// a gradient dot-loader pulses — then it routes to Home as soon as the catalog
+/// is ready.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
   @override
@@ -24,7 +23,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   // One-shot entrance choreography.
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1150),
+    duration: const Duration(milliseconds: 800),
   )..forward();
 
   // Looping ambient motion (drifting orbs + loader dots).
@@ -37,21 +36,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // Let the entrance play (and linger a touch) before routing on — AND
-      // wait for the background catalog parse, so Home never renders empty.
-      // On fast devices the animation is the longer of the two (unchanged
-      // feel); on a slow box the dot-loader keeps pulsing until data lands.
+      // Let the short entrance play AND wait for the background catalog
+      // parse, so Home never renders empty. On a slow box the dot-loader keeps
+      // pulsing until the data lands.
       await Future.wait([
-        Future.delayed(const Duration(milliseconds: 1550)),
+        Future.delayed(const Duration(milliseconds: 900)),
         ref.read(catalogReadyProvider),
       ]);
       if (!mounted) return;
-      final isTv = ref.read(isTvProvider);
       Navigator.of(context).pushReplacement(PageRouteBuilder(
-        pageBuilder: (_, _, _) => isTv ? const HomeScreen() : const PhoneRoot(),
+        pageBuilder: (_, _, _) => const HomeScreen(),
         transitionsBuilder: (_, a, _, c) =>
             FadeTransition(opacity: a, child: c),
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: const Duration(milliseconds: 250),
       ));
     });
   }
@@ -66,32 +63,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(stringsProvider);
-    final isTv = ref.watch(isTvProvider);
-
-    final view = _SplashView(
-      isTv: isTv,
-      brandA: t['brandA']!,
+    return TvScaler(
+      child: _SplashView(
+        brandA: t['brandA']!,
       brandB: t['brandB']!,
       tagline: t['splashTagline'] ?? '',
-      intro: _intro,
-      ambient: _ambient,
+        intro: _intro,
+        ambient: _ambient,
+      ),
     );
-
-    // TV scales the splash onto the fixed canvas; phones fill the screen
-    // natively so the logo is centred, not letterboxed into a band.
-    return isTv ? TvScaler(child: view) : view;
   }
 }
 
 class _SplashView extends StatelessWidget {
-  final bool isTv;
   final String brandA;
   final String brandB;
   final String tagline;
   final Animation<double> intro;
   final Animation<double> ambient;
   const _SplashView({
-    required this.isTv,
     required this.brandA,
     required this.brandB,
     required this.tagline,
@@ -101,9 +91,9 @@ class _SplashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final markSize = isTv ? 150.0 : 108.0;
-    final wordSize = isTv ? 58.0 : 44.0;
-    final tagSize = isTv ? 24.0 : 17.0;
+    const markSize = 150.0;
+    const wordSize = 58.0;
+    const tagSize = 24.0;
 
     // Eased sub-animations carved out of the single intro controller.
     final markScale = CurvedAnimation(
@@ -127,7 +117,7 @@ class _SplashView extends StatelessWidget {
         child: Stack(
           children: [
             // soft drifting brand orbs (depth, kid-friendly without noise)
-            _Orbs(ambient: ambient, isTv: isTv),
+            _Orbs(ambient: ambient),
             // subtle vignette to seat the content
             const Positioned.fill(
               child: DecoratedBox(
@@ -173,7 +163,7 @@ class _SplashView extends StatelessWidget {
                     },
                     child: KartooniaMark(size: markSize),
                   ),
-                  SizedBox(height: isTv ? 36 : 26),
+                  SizedBox(height: 36),
                   // wordmark rises + fades in
                   _RiseFade(
                     animation: wordFade,
@@ -197,7 +187,7 @@ class _SplashView extends StatelessWidget {
                     ),
                   ),
                   if (tagline.isNotEmpty) ...[
-                    SizedBox(height: isTv ? 16 : 12),
+                    SizedBox(height: 16),
                     _RiseFade(
                       animation: tagFade,
                       dy: 0.6,
@@ -220,7 +210,7 @@ class _SplashView extends StatelessWidget {
               alignment: const Alignment(0, 0.78),
               child: FadeTransition(
                 opacity: tagFade,
-                child: _DotLoader(ambient: ambient, isTv: isTv),
+                child: _DotLoader(ambient: ambient),
               ),
             ),
           ],
@@ -257,12 +247,11 @@ class _RiseFade extends StatelessWidget {
 /// Three soft, brand-coloured radial orbs drifting slowly for depth.
 class _Orbs extends StatelessWidget {
   final Animation<double> ambient;
-  final bool isTv;
-  const _Orbs({required this.ambient, required this.isTv});
+  const _Orbs({required this.ambient});
 
   @override
   Widget build(BuildContext context) {
-    final unit = isTv ? 1.0 : 0.62;
+    const unit = 1.0;
     return AnimatedBuilder(
       animation: ambient,
       builder: (context, _) {
@@ -303,12 +292,11 @@ class _Orbs extends StatelessWidget {
 /// A row of three dots that pulse in sequence, tinted with the brand gradient.
 class _DotLoader extends StatelessWidget {
   final Animation<double> ambient;
-  final bool isTv;
-  const _DotLoader({required this.ambient, required this.isTv});
+  const _DotLoader({required this.ambient});
 
   @override
   Widget build(BuildContext context) {
-    final dot = isTv ? 12.0 : 9.0;
+    const dot = 12.0;
     return AnimatedBuilder(
       animation: ambient,
       builder: (context, _) {
