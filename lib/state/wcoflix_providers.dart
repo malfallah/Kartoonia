@@ -26,6 +26,8 @@ class LibraryModeNotifier extends Notifier<LibraryMode> {
     if (m == state) return;
     ref.read(catalogProvider).setMode(m);
     state = m;
+    // Browse filters (letter, alphabet, genre) belong to one library.
+    ref.read(browseProvider.notifier).reset();
     await ref.read(storageProvider).setLibraryMode(m);
   }
 }

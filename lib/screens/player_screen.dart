@@ -212,6 +212,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _ended = false;
       _advancing = false;
       _server = server;
+      // Nothing plays while loading (the stopped media's 'paused' event is
+      // filtered out), so show the play state honestly and keep controls up.
+      _playing = false;
     });
     // Take ownership of the shared player for THIS load: silence whatever the
     // previous owner (or our own previous episode) left in it, and hold the

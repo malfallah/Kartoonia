@@ -10,8 +10,12 @@ import 'state/app_state.dart';
 /// Resolves what to play for an item and opens the player.
 /// Movies play directly; shows resume the in-progress episode or start the
 /// first, and pass the full flattened episode list for prev/next.
+///
+/// A show whose episodes are not loaded yet (WCOFlix loads them on the detail
+/// page) opens that page instead, unless [openDetailIfEmpty] is false (the
+/// detail page itself, where that would stack a duplicate page).
 void playItem(BuildContext context, WidgetRef ref, ContentItem item,
-    {Episode? episode}) {
+    {Episode? episode, bool openDetailIfEmpty = true}) {
   final t = ref.read(stringsProvider);
   if (item is Movie) {
     AppNav.player(
@@ -32,7 +36,7 @@ void playItem(BuildContext context, WidgetRef ref, ContentItem item,
   // WCOFlix shows load their episode list on the detail page; until then
   // there is nothing to play, so open that page instead of doing nothing.
   if (show.episodes.isEmpty) {
-    AppNav.detail(context, show);
+    if (openDetailIfEmpty) AppNav.detail(context, show);
     return;
   }
   // When no explicit episode is given, smart-resume: continue the in-progress

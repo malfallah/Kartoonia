@@ -274,7 +274,8 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                     variant: PillVariant.primary,
                     autofocus: true,
                     onPressed: () =>
-                        playItem(context, ref, item, episode: resumeEp),
+                        playItem(context, ref, item,
+                            episode: resumeEp, openDetailIfEmpty: false),
                   ),
                   const SizedBox(width: 16),
                   Pill(
