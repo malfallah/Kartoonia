@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import '../playback_error_policy.dart';
 import 'wcoflix_config.dart';
 import 'wcoflix_domain.dart';
 import 'wcoflix_http.dart';
@@ -121,19 +122,14 @@ Future<List<WcoStream>> resolveWcoflix(
   final io = http ?? _RealHttp();
   final headers = {'User-Agent': kWcoflixUserAgent};
 
-  var epHtml = await io.get(pageUrl, headers: headers);
+  final epHtml = await io.get(pageUrl, headers: headers);
   var embed = pickEmbedIframe(epHtml);
   if (embed == null) {
-    // A movie's catalog path is often its TITLE page, which lists a single
-    // watch link ("<Movie> English Dubbed") instead of embedding the player.
-    // Follow that link once and look for the player there.
-    final watch = movieWatchLink(epHtml, pageUrl);
-    if (watch != null) {
-      epHtml = await io.get(watch, headers: headers);
-      embed = pickEmbedIframe(epHtml);
+    // WCOFlix now serves some titles (all movies checked, 2026-12) to its
+    // premium members only: the page carries this notice instead of a player.
+    if (isPremiumOnlyPage(epHtml)) {
+      throw const PlaybackUnavailable('premium_only');
     }
-  }
-  if (embed == null) {
     throw const WcoflixResolveException('no player iframe on the episode page');
   }
   embed = embed.replaceAll('&#038;', '&').replaceAll('&amp;', '&');
@@ -266,25 +262,6 @@ Future<String?> _resolveGetvidRedirect(
   }
 }
 
-final _reWatchAnchor = RegExp(
-  r'<a\s+href="([^"]+)"[^>]*\bclass="[^"]*\b(?:sonra|dark-episode-item)\b[^"]*"[^>]*>(.*?)</a>',
-  dotAll: true,
-);
-
-/// The watch link on a title page that has no player of its own (how WCOFlix
-/// lists most movies): the first episode-style anchor, preferring an English
-/// dubbed one. Null when the page lists none. [pageUrl] resolves relative
-/// links and is never returned itself.
-String? movieWatchLink(String html, String pageUrl) {
-  final base = Uri.tryParse(pageUrl);
-  String? first;
-  for (final m in _reWatchAnchor.allMatches(html)) {
-    final href = m.group(1)!.replaceAll('&amp;', '&');
-    final url = base == null ? href : base.resolve(href).toString();
-    if (url == pageUrl || url.endsWith('#')) continue;
-    first ??= url;
-    final text = m.group(2)!.toLowerCase();
-    if (text.contains('dub') || url.toLowerCase().contains('dub')) return url;
-  }
-  return first;
-}
+/// True for WCOFlix's "This Video Is for Premium Users" page (no player).
+bool isPremiumOnlyPage(String html) =>
+    html.contains('for Premium Users') && pickEmbedIframe(html) == null;

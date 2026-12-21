@@ -28,3 +28,13 @@ bool shouldFailOverAfterError({
   // to play (so a deliberate user pause is never mistaken for a dead stream).
   return playing || buffering;
 }
+
+/// A title that can never play from here (e.g. WCOFlix serves its movies to
+/// paying members only). The player shows [messageKey] (a string-table key)
+/// straight away instead of retrying every server.
+class PlaybackUnavailable implements Exception {
+  final String messageKey;
+  const PlaybackUnavailable(this.messageKey);
+  @override
+  String toString() => 'PlaybackUnavailable($messageKey)';
+}

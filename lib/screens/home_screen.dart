@@ -62,7 +62,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// The WCOFlix home rows (below the hero).
   List<Widget> _wcoflixRows(BuildContext context, Map<String, String> t) {
     void open(ContentItem i) => AppNav.detail(context, i);
-    final famous = ref.watch(wcoFamousProvider);
     final series = ref.watch(wcoFamousSeriesProvider);
     final movies = ref.watch(wcoFamousMoviesProvider);
 
@@ -113,18 +112,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           );
 
-    // A full page of popular content: a fame-ranked "Most Popular" lead, the
-    // live Top-10, dedicated Series/Movies rows, then deeper daily-rotated
-    // windows of the fame pools so the page keeps scrolling with fresh titles.
+    // Series lead (they play for everyone), then the live Top 10 and deeper
+    // daily-rotated windows of the series pool; one Movies row comes last.
     return <Widget>[
-      slice(famous, t['most_popular']!, 0, 24, salt: 'wco_most', showLoader: true),
+      slice(series, t['row_shows']!, 0, 24, salt: 'wco_tv1', showLoader: true),
       top10Row,
-      slice(series, t['filter_tv']!, 0, 24, salt: 'wco_tv1'),
+      slice(series, t['row_popular']!, 72, 24, salt: 'wco_tv2'),
+      slice(series, t['spotlight']!, 144, 24, salt: 'wco_tv3'),
+      // Last: WCOFlix plays most movies to its premium members only.
       slice(movies, t['filter_movies']!, 0, 24, salt: 'wco_mv1'),
-      slice(famous, t['row_popular']!, 72, 24, salt: 'wco_pop'),
-      slice(series, '${t['filter_tv']!} · ${t['row_new']!}', 72, 24, salt: 'wco_tv2'),
-      slice(movies, '${t['filter_movies']!} · ${t['spotlight']!}', 72, 24, salt: 'wco_mv2'),
-      slice(famous, t['spotlight']!, 144, 24, salt: 'wco_deep'),
     ];
   }
 

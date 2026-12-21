@@ -90,6 +90,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   bool _loading = true;
   bool _error = false;
+  // String-table key of the error message ('failedAllServers' by default).
+  String _errorKey = 'failedAllServers';
   bool _restored = false;
   bool _ended = false;
 
@@ -255,6 +257,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     } catch (e) {
       // Logged so a failing source can be diagnosed over adb (`adb logcat`).
       debugPrint('Kartoonia: ${widget.args.source.id} server $server failed: $e');
+      if (e is PlaybackUnavailable) {
+        // No server can play this title; retrying would only waste time.
+        if (id != _reqId || !mounted) return;
+        setState(() {
+          _error = true;
+          _loading = false;
+          _errorKey = e.messageKey;
+        });
+        return;
+      }
       // Resolve/open/init failed or timed out. The shared player keeps its
       // decoder — nothing to release — so just decide what to try next.
       if (id != _reqId || !mounted) return;
@@ -367,6 +379,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     setState(() {
       _error = true;
       _loading = false;
+      _errorKey = 'failedAllServers';
     });
   }
 
@@ -734,7 +747,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         alignment: Alignment.center,
         padding: const EdgeInsets.all(48),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(t['failedAllServers']!,
+          Text(t[_errorKey] ?? t['failedAllServers']!,
               textAlign: TextAlign.center,
               style: const TextStyle(
                   fontSize: 24, color: AppColors.inkSoft, height: 1.4)),

@@ -96,15 +96,6 @@ final wcoDubbedProvider = FutureProvider<List<ContentItem>>((ref) async =>
 final wcoMoviesProvider = FutureProvider<List<ContentItem>>((ref) async =>
     _cards(ref.read(wcoflixCatalogProvider), await _liveOrSnapshot(ref, 'movies')));
 
-/// The Everything-mode Home pool: the most TMDB-famous titles (vote_count desc)
-/// across the whole catalog, WITH posters/backdrops — so Home leads with the
-/// familiar, well-known shows exactly like the Arabic Home (which ranks by
-/// fame). Home slices this into rows + a backdrop hero. Deduped by TMDB id/title.
-final wcoFamousProvider = FutureProvider<List<ContentItem>>((ref) async {
-  final cat = ref.read(wcoflixCatalogProvider);
-  return _cards(cat, await cat.famousPool(limit: 400));
-});
-
 /// Fame-ranked SERIES pool (dedicated Home rows; sized for the daily-rotation
 /// windows the Home slices from it).
 final wcoFamousSeriesProvider = FutureProvider<List<ContentItem>>((ref) async {
@@ -122,7 +113,10 @@ final wcoFamousMoviesProvider = FutureProvider<List<ContentItem>>((ref) async {
 /// pool. The screen rotates a daily dozen out of this (like the Arabic hero).
 final wcoHeroProvider = FutureProvider<List<ContentItem>>((ref) async {
   final cat = ref.read(wcoflixCatalogProvider);
-  return _cards(cat, await cat.famousPool(limit: 40, withBackdrop: true));
+  // Series only: WCOFlix plays most movies to premium members only, so a
+  // movie in the hero would offer a Watch Now that cannot play.
+  return _cards(cat,
+      await cat.famousPool(limit: 40, withBackdrop: true, type: 'tv'));
 });
 
 /// Combined "TV Shows" browse pool for Everything mode: cartoons + dubbed anime,
