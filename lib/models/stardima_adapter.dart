@@ -44,6 +44,7 @@ class StardimaAdapter {
       voteCount: (e?['vote_count'] as num?)?.toInt(),
       popularity: (e?['popularity'] as num?)?.toDouble(),
       tmdbId: (e?['tmdb_id'] as num?)?.toInt(),
+      matchDropped: e?['match_dropped'] == true,
       tmdbGenres: (e?['en'] is Map && (e!['en'] as Map)['genres'] is List)
           ? ((e['en'] as Map)['genres'] as List).map((x) => x.toString()).toList()
           : const [],

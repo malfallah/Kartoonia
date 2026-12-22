@@ -106,11 +106,11 @@ class CatalogService {
     final atById = <int, List<ContentItem>>{};
     final stById = <int, List<ContentItem>>{};
     for (final i in [...atShows, ...atMovies]) {
-      final id = i.tmdbId;
+      final id = i.twinKey;
       if (id != null) (atById[id] ??= []).add(i);
     }
     for (final i in [...stShows, ...stMovies]) {
-      final id = i.tmdbId;
+      final id = i.twinKey;
       if (id != null) (stById[id] ??= []).add(i);
     }
 

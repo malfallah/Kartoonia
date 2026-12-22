@@ -120,4 +120,24 @@ void main() {
     expect(s.episodes.last.seasonNumber, 2);
     expect(s.categories, ['كرتون']);
   });
+
+  test('a dropped (wrong) match keeps its id for twin merging only', () {
+    final (_, movies) = StardimaAdapter.parse({
+      'tvshows': const [],
+      'movies': [
+        {
+          'id': 'm1',
+          'title': 'سندريلا',
+          'poster_url': 'https://example.com/own.jpg',
+          'play_url': 'https://example.com/play',
+          'tmdb': {'tmdb_id': 150689, 'match_dropped': true},
+        }
+      ],
+    });
+    final m = movies.single;
+    expect(m.tmdbId, isNull, reason: 'not a real identity');
+    expect(m.twinKey, 150689, reason: 'still links the Arabic Toons twin');
+    expect(m.posterUrl, 'https://example.com/own.jpg');
+    expect(m.isFamous, isFalse);
+  });
 }

@@ -43,7 +43,9 @@ class FocusStyle {
   /// orange for the length of the transition.
   static const List<BoxShadow> idle = [
     BoxShadow(color: Color(0x00FFA23A), spreadRadius: 0),
-    BoxShadow(color: Color(0x00000000), blurRadius: 28, offset: Offset(0, 12)),
+    // Blur 0 while invisible (a transparent blur is still rasterized); it
+    // still animates up to the focused 28.
+    BoxShadow(color: Color(0x00000000), offset: Offset(0, 12)),
   ];
 }
 

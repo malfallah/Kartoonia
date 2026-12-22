@@ -287,7 +287,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final top10Leads = !seriesShown && !series.isLoading;
 
     // "Top 10 Today": the site's own current Popular & Ongoing list.
-    final top10Items = ref.watch(wcoTop10Provider).valueOrNull ?? const [];
+    final top10 = ref.watch(wcoTop10Provider);
+    final top10Items = top10.valueOrNull ?? const [];
     if (top10Leads && top10Items.isNotEmpty) _seedSpot(top10Items.first);
     final top10Row = top10Items.isEmpty
         ? const SizedBox.shrink()
@@ -297,6 +298,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             cards: [
               for (int i = 0; i < top10Items.length; i++)
                 Top10Card(
+                  // Autofocus only applies when a card is first built, and
+                  // the row can be built before it is known to lead: rebuild
+                  // the first card fresh when that changes.
+                  key: i == 0 ? ValueKey('wco-top10-$top10Leads') : null,
                   item: top10Items[i],
                   rank: i + 1,
                   autofocus: top10Leads && i == 0,
@@ -309,7 +314,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Series lead (they play for everyone); one Movies row comes last
     // (WCOFlix plays most movies to its premium members only).
     return <Widget>[
-      if (top10Leads && top10Items.isEmpty) _emptyRow(t['noResults']!),
+      if (top10Leads && !top10.isLoading && top10Items.isEmpty)
+        _emptyRow(t['noResults']!),
       slice(series, t['row_shows']!, 0, 24, salt: 'wco_tv1', lead: true),
       top10Row,
       slice(series, t['row_popular']!, 72, 24, salt: 'wco_tv2'),

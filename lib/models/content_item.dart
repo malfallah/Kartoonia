@@ -117,6 +117,12 @@ class TmdbData {
   /// TMDB numeric id — used to dedupe titles that matched the same TMDB entry.
   final int? tmdbId;
 
+  /// True for a match the catalog script judged wrong (not animated): only
+  /// its id was kept, and only to merge an Arabic Toons title with its
+  /// Stardima twin. The id is NOT a real identity (several unrelated titles
+  /// can share one), so [ContentItem.tmdbId] hides it.
+  final bool matchDropped;
+
   /// TMDB media kind: 'movie' | 'tv' | '' (unknown). Drives whether a WCOFlix
   /// title is modeled as a [Movie] (single directly-playable page) or a [Show]
   /// (season/episode list).
@@ -141,6 +147,7 @@ class TmdbData {
     this.voteCount,
     this.popularity,
     this.tmdbId,
+    this.matchDropped = false,
     this.tmdbGenres = const [],
     this.mediaType = '',
   });
@@ -163,6 +170,7 @@ class TmdbData {
       genres: genres,
       tmdbGenres: genres,
       tmdbId: (j['tmdb_id'] as num?)?.toInt(),
+      matchDropped: j['match_dropped'] == true,
       year: (j['year'] as num?)?.toInt(),
       voteAverage: (j['vote_average'] as num?)?.toDouble(),
       voteCount: (j['vote_count'] as num?)?.toInt(),
@@ -238,7 +246,13 @@ sealed class ContentItem {
   }
 
   /// TMDB id for dedupe (null when unmatched).
-  int? get tmdbId => tmdb?.tmdbId;
+  /// The TMDB identity used to dedupe and relate titles; null for a dropped
+  /// (wrong) match — see [TmdbData.matchDropped].
+  int? get tmdbId => tmdb?.matchDropped == true ? null : tmdb?.tmdbId;
+
+  /// The id that links an Arabic Toons title to its Stardima twin: the raw
+  /// match id, including a dropped match (both twins carried the same one).
+  int? get twinKey => tmdb?.tmdbId;
 
   /// True when the matched TMDB entry is animated/kid-oriented. Used to keep the
   /// famous pool to cartoons (drops live-action mismatches).
