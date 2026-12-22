@@ -33,7 +33,7 @@ const Map<String, Map<String, String>> kStrings = {
     'season': 'Season',
     'searchPlaceholder': 'Search shows and movies',
     'searchVoiceHint':
-        'Press OK to type, or use the mic on your remote or the keyboard to speak',
+        'Press OK to type, then hold the mic button to speak',
     'resultsFor': 'Results',
     'remove': 'Remove',
     'remove_cw_q': 'Remove from Continue Watching?',
@@ -135,7 +135,7 @@ const Map<String, Map<String, String>> kStrings = {
     'season': 'الموسم',
     'searchPlaceholder': 'ابحث عن المسلسلات والأفلام',
     'searchVoiceHint':
-        'اضغط OK للكتابة، أو استخدم الميكروفون في الريموت أو لوحة المفاتيح للتحدث',
+        'اضغط OK للكتابة، ثم اضغط مطولاً على زر الميكروفون للتحدث',
     'resultsFor': 'النتائج',
     'remove': 'إزالة',
     'remove_cw_q': 'إزالة من متابعة المشاهدة؟',

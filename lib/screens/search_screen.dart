@@ -238,7 +238,9 @@ class _SearchFieldState extends State<_SearchField> {
       _stopEditing();
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.select) {
+    // OK (select, or Enter on remotes that send it) brings the keyboard
+    // back. With the keyboard up, its own keys arrive as text, not here.
+    if (_isOk(k)) {
       SystemChannels.textInput.invokeMethod<void>('TextInput.show');
       return KeyEventResult.handled;
     }
@@ -249,10 +251,10 @@ class _SearchFieldState extends State<_SearchField> {
   /// goes to the FIRST result (plain directional traversal picks the card
   /// nearest the wide box's middle).
   KeyEventResult _boxKeys(FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent || !_box.hasPrimaryFocus) {
+    if ((e is! KeyDownEvent && e is! KeyRepeatEvent) || !_box.hasPrimaryFocus) {
       return KeyEventResult.ignored;
     }
-    if (_isOk(e.logicalKey)) {
+    if (e is KeyDownEvent && _isOk(e.logicalKey)) {
       _edit.requestFocus();
       return KeyEventResult.handled;
     }
