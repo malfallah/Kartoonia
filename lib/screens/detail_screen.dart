@@ -174,8 +174,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     final chips = <Widget>[];
     if (item.year != null) chips.add(_chiplet('${item.year}'));
     if (item is Show) {
-      chips.add(_chiplet('${item.seasonCount} ${t['seasons']}'));
-      chips.add(_chiplet('${item.totalEpisodes} ${t['episodes']}'));
+      chips.add(_chiplet(item.seasonCount == 1
+          ? t['season1']!
+          : '${item.seasonCount} ${t['seasons']}'));
+      chips.add(_chiplet(item.totalEpisodes == 1
+          ? t['episode1']!
+          : '${item.totalEpisodes} ${t['episodes']}'));
     } else {
       chips.add(_typeChiplet(t['movie']!));
     }
