@@ -38,11 +38,13 @@ class ScreenShell extends StatefulWidget {
 class _ScreenShellState extends State<ScreenShell> {
   final FocusScopeNode _tabsScope = FocusScopeNode(debugLabel: 'tabs');
   final FocusScopeNode _contentScope = FocusScopeNode(debugLabel: 'content');
+  final FocusNode _activeTab = FocusNode(debugLabel: 'activeTab');
 
   @override
   void dispose() {
     _tabsScope.dispose();
     _contentScope.dispose();
+    _activeTab.dispose();
     super.dispose();
   }
 
@@ -53,12 +55,31 @@ class _ScreenShellState extends State<ScreenShell> {
     if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       // Move up within the content; if already at the top, cross to the tabs.
       final moved = _contentScope.focusInDirection(TraversalDirection.up);
-      if (!moved && widget.showChrome) {
-        _tabsScope.requestFocus();
-      }
+      if (!moved && widget.showChrome) _focusTabs();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored; // left/right/down use default (scoped) traversal
+  }
+
+  /// Move focus into the top bar ONTO A TAB: the one last used there, else
+  /// the current screen's tab, else the first. (Focusing the bare scope
+  /// highlights nothing, so the user couldn't see where focus went.)
+  void _focusTabs() {
+    if (_tabsScope.focusedChild != null) {
+      _tabsScope.requestFocus();
+      return;
+    }
+    if (_activeTab.context != null && _activeTab.canRequestFocus) {
+      _activeTab.requestFocus();
+      return;
+    }
+    for (final n in _tabsScope.traversalDescendants) {
+      if (n.canRequestFocus && !n.skipTraversal) {
+        n.requestFocus();
+        return;
+      }
+    }
+    _tabsScope.requestFocus();
   }
 
   KeyEventResult _tabKeys(FocusNode node, KeyEvent event) {
@@ -101,7 +122,8 @@ class _ScreenShellState extends State<ScreenShell> {
                   skipTraversal: true,
                   canRequestFocus: false,
                   onKeyEvent: _tabKeys,
-                  child: TopBar(current: widget.current),
+                  child: TopBar(
+                      current: widget.current, activeTabNode: _activeTab),
                 ),
               ),
             ),

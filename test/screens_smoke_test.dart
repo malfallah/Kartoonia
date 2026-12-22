@@ -131,6 +131,27 @@ void main() {
       await pumpFor(tester, const Duration(seconds: 1));
       expect(find.byType(DetailScreen), findsNothing);
 
+      // The first Up press that reaches the top menu must land ON A TAB (a
+      // visible highlight), not on the bare menu scope.
+      bool inTabs(FocusNode n) {
+        for (FocusNode? p = n; p != null; p = p.parent) {
+          if (p is FocusScopeNode && p.debugLabel == 'tabs') return true;
+        }
+        return false;
+      }
+
+      FocusNode? focused;
+      for (var i = 0; i < 8; i++) {
+        await key(tester, LogicalKeyboardKey.arrowUp);
+        focused = FocusManager.instance.primaryFocus;
+        if (focused != null && inTabs(focused)) break;
+      }
+      expect(focused != null && inTabs(focused), isTrue,
+          reason: 'Up reaches the top menu');
+      expect(focused, isNot(isA<FocusScopeNode>()),
+          reason: 'focus lands on a tab, not the bare menu');
+      await key(tester, LogicalKeyboardKey.arrowDown);
+
       final t = container.read(stringsProvider);
       Future<void> tab(String label, String shotName, Type screen) async {
         await tester.tap(find.text(label).first);

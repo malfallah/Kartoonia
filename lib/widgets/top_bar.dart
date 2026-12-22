@@ -12,7 +12,11 @@ import 'kartoonia_brand.dart';
 class TopBar extends ConsumerWidget {
   /// One of: home, search, tv, movies, mylist, settings, ''.
   final String current;
-  const TopBar({super.key, required this.current});
+
+  /// Given to the tab of the current screen, so the shell can land focus on
+  /// it when the user moves up into the bar.
+  final FocusNode? activeTabNode;
+  const TopBar({super.key, required this.current, this.activeTabNode});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,22 +42,27 @@ class TopBar extends ConsumerWidget {
               label: t['nav_search']!,
               icon: Icons.search,
               active: current == 'search',
+              focusNode: current == 'search' ? activeTabNode : null,
               onPressed: () => AppNav.search(context)),
           _NavItem(
               label: t['nav_home']!,
               active: current == 'home',
+              focusNode: current == 'home' ? activeTabNode : null,
               onPressed: () => AppNav.home(context)),
           _NavItem(
               label: t['nav_tv']!,
               active: current == 'tv',
+              focusNode: current == 'tv' ? activeTabNode : null,
               onPressed: () => AppNav.browse(context, 'tv')),
           _NavItem(
               label: t['nav_movies']!,
               active: current == 'movies',
+              focusNode: current == 'movies' ? activeTabNode : null,
               onPressed: () => AppNav.browse(context, 'movies')),
           _NavItem(
               label: t['nav_mylist']!,
               active: current == 'mylist',
+              focusNode: current == 'mylist' ? activeTabNode : null,
               onPressed: () => AppNav.browse(context, 'mylist')),
           const Spacer(),
           // "Surprise me" — play a random cartoon from anywhere in the app.
@@ -116,17 +125,20 @@ class _NavItem extends StatelessWidget {
   final String label;
   final IconData? icon;
   final bool active;
+  final FocusNode? focusNode;
   final VoidCallback onPressed;
   const _NavItem({
     required this.label,
     this.icon,
     required this.active,
+    this.focusNode,
     required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
     return Focusable(
+      focusNode: focusNode,
       onPressed: onPressed,
       builder: (context, focused) {
         final color = focused
