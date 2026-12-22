@@ -147,8 +147,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               autofocus: takeFirst(),
               progress: e.fraction,
               movieLabel: t['movie']!,
+              // Movies already carry the "Movie" corner tag.
               caption: item is Movie
-                  ? t['movie']
+                  ? null
                   : '${t['epShort']}${e.episodeNumber}',
               onPressed: () => playItem(context, ref, item),
               onLongPress: () => _continueWatchingMenu(item, t),

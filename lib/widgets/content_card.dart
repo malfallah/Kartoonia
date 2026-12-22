@@ -15,8 +15,9 @@ TextStyle _displayStyle(double size, [FontWeight w = FontWeight.w500]) =>
       height: 1.05,
     );
 
-/// The focus frame drawn just outside a focused card: white frame + orange
-/// ring (see [FocusStyle]).
+/// The focus frame of a focused card: an orange ring with a thin white line
+/// inside it, drawn INSIDE the card's edge so a neighbouring card (or a Top 10
+/// rank numeral) painted after it can never cover it.
 class _CardRing extends StatelessWidget {
   final bool visible;
   final double radius;
@@ -25,26 +26,22 @@ class _CardRing extends StatelessWidget {
   Widget build(BuildContext context) {
     // Borders only — no BoxShadow: this frame sits ABOVE the card, and a
     // shadow under a transparent box fills its whole area, covering the art.
-    return Positioned(
-      left: -9,
-      top: -9,
-      right: -9,
-      bottom: -9,
+    return Positioned.fill(
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
           duration: const Duration(milliseconds: 160),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius + 9),
-              border: Border.all(color: FocusStyle.ring, width: 5),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: FocusStyle.ring, width: 3.5),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(5),
+              padding: const EdgeInsets.all(3.5),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius + 4),
-                  border: Border.all(color: Colors.white, width: 5),
+                  borderRadius: BorderRadius.circular(radius - 3.5),
+                  border: Border.all(color: Colors.white, width: 2),
                 ),
               ),
             ),
