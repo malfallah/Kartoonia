@@ -156,38 +156,41 @@ class PosterCard extends StatelessWidget {
                         const Positioned(
                             left: 0, right: 0, bottom: 0, height: 160, child: _scrim),
                         if (isMovie) _movieTag(context, movieLabel),
-                        if (caption != null)
-                          Positioned(
-                            left: 16,
-                            right: 16,
-                            bottom: progress != null ? 44 : 30,
-                            child: Row(children: [
-                              const Icon(Icons.play_circle_fill,
-                                  size: 16, color: AppColors.gold),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(caption!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: AppColors.gold,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 16,
-                                        letterSpacing: 0.4)),
-                              ),
-                            ]),
-                          ),
+                        // Caption (gold, e.g. "E4") stacked above the title in
+                        // one column so the two can never overlap.
                         Positioned(
                           left: 16,
                           right: 16,
-                          bottom: progress != null
-                              ? 30
-                              : (caption != null ? 52 : 16),
-                          child: Text(
-                            item.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: _displayStyle(wide ? 26 : 24),
+                          bottom: progress != null ? 30 : 16,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (caption != null) ...[
+                                Row(children: [
+                                  const Icon(Icons.play_circle_fill,
+                                      size: 16, color: AppColors.gold),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(caption!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: AppColors.gold,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 16,
+                                            letterSpacing: 0.4)),
+                                  ),
+                                ]),
+                                const SizedBox(height: 4),
+                              ],
+                              Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: _displayStyle(wide ? 26 : 24),
+                              ),
+                            ],
                           ),
                         ),
                         if (progress != null && progress! > 0)
