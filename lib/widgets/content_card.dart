@@ -23,26 +23,30 @@ class _CardRing extends StatelessWidget {
   const _CardRing({required this.visible, required this.radius});
   @override
   Widget build(BuildContext context) {
+    // Borders only — no BoxShadow: this frame sits ABOVE the card, and a
+    // shadow under a transparent box fills its whole area, covering the art.
     return Positioned(
-      left: -4,
-      top: -4,
-      right: -4,
-      bottom: -4,
+      left: -9,
+      top: -9,
+      right: -9,
+      bottom: -9,
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
           duration: const Duration(milliseconds: 160),
-          child: Container(
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius + 4),
-              border: Border.all(color: Colors.white, width: 5),
-              boxShadow: const [
-                BoxShadow(color: FocusStyle.ring, spreadRadius: 5),
-                BoxShadow(
-                    color: Color(0x99000000),
-                    blurRadius: 30,
-                    offset: Offset(0, 14)),
-              ],
+              borderRadius: BorderRadius.circular(radius + 9),
+              border: Border.all(color: FocusStyle.ring, width: 5),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius + 4),
+                  border: Border.all(color: Colors.white, width: 5),
+                ),
+              ),
             ),
           ),
         ),
