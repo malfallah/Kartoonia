@@ -11,6 +11,11 @@ Removed (all unused by the app, which resolves streams at play time):
   - Carateen: per-episode `thumbnail`, `video_id`, `hls`, `season`, and the
     top-level `music` album.
 
+Wrong TMDB matches are dropped too: Arabic Toons and Stardima titles whose
+TMDB match is not animated (e.g. the Inspector Gadget cartoon matched to
+HBO's "True Detective", Cinderella to the 2015 live-action film) lose the
+`tmdb` block, so the app shows the source's own poster and description.
+
 Every bundled catalog is also re-written as compact JSON (no indentation),
 which is smaller in the APK and faster to parse on a TV box.
 
@@ -31,11 +36,37 @@ def _episodes(shows):
             yield from season.get("episodes") or []
 
 
+def _tmdb_genres(t):
+    en = t.get("en") if isinstance(t.get("en"), dict) else {}
+    return en.get("genres") or t.get("genres") or []
+
+
+def drop_live_action_tmdb(items):
+    """Remove TMDB matches that are not animated. Returns how many."""
+    dropped = 0
+    for it in items:
+        t = it.get("tmdb")
+        if not isinstance(t, dict):
+            continue
+        genres = _tmdb_genres(t)
+        if genres and "Animation" not in genres:
+            del it["tmdb"]
+            dropped += 1
+    return dropped
+
+
 def slim_arabictoons(d):
     for ep in _episodes(d.get("shows")):
         ep.pop("servers", None)
     for m in d.get("movies") or []:
         m.pop("servers", None)
+    n = drop_live_action_tmdb([*(d.get("shows") or []), *(d.get("movies") or [])])
+    print(f"arabictoons: dropped {n} live-action TMDB matches")
+
+
+def slim_stardima(d):
+    n = drop_live_action_tmdb([*(d.get("tvshows") or []), *(d.get("movies") or [])])
+    print(f"stardima: dropped {n} live-action TMDB matches")
 
 
 def slim_carateen(d):
@@ -49,7 +80,7 @@ def main():
     jobs = (
         ("arabictoons_catalog.json", slim_arabictoons),
         ("carateen_catalog.json", slim_carateen),
-        ("stardima_catalog.json", None),
+        ("stardima_catalog.json", slim_stardima),
         ("wcoflix_catalog.json", None),
         ("wcoflix_snapshot.json", None),
     )
