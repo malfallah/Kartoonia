@@ -212,11 +212,12 @@ class _ScreenShellState extends State<ScreenShell> {
     final k = event.logicalKey;
     if (k == LogicalKeyboardKey.arrowDown) {
       // Back to where focus was in the content; if it never had a control
-      // focused, its first one. Nothing to go to yet (loading, empty): stay
-      // on the tab — focusing the bare content highlights nothing.
+      // focused, its first one (e.g. a filter chip above a loading grid).
+      // Nothing to go to yet: stay on the tab — focusing the bare content
+      // highlights nothing.
       if (_contentHadFocus) {
         _contentScope.requestFocus();
-      } else if (!widget.contentLoading) {
+      } else {
         _firstIn(_contentScope)?.requestFocus();
       }
       return KeyEventResult.handled;
