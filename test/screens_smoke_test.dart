@@ -146,10 +146,16 @@ void main() {
         focused = FocusManager.instance.primaryFocus;
         if (focused != null && inTabs(focused)) break;
       }
-      expect(focused != null && inTabs(focused), isTrue,
-          reason: 'Up reaches the top menu');
-      expect(focused, isNot(isA<FocusScopeNode>()),
-          reason: 'focus lands on a tab, not the bare menu');
+      expect(
+        focused != null && inTabs(focused),
+        isTrue,
+        reason: 'Up reaches the top menu',
+      );
+      expect(
+        focused,
+        isNot(isA<FocusScopeNode>()),
+        reason: 'focus lands on a tab, not the bare menu',
+      );
       await key(tester, LogicalKeyboardKey.arrowDown);
 
       final t = container.read(stringsProvider);
@@ -161,8 +167,11 @@ void main() {
         // The screen must open with a highlighted control, not a bare scope.
         final f = FocusManager.instance.primaryFocus;
         expect(f, isNotNull, reason: '$shotName: something has focus');
-        expect(f, isNot(isA<FocusScopeNode>()),
-            reason: '$shotName: focus is on a visible control');
+        expect(
+          f,
+          isNot(isA<FocusScopeNode>()),
+          reason: '$shotName: focus is on a visible control',
+        );
       }
 
       await tab(t['nav_tv']!, '${lang}_5_browse_tv', BrowseScreen);
@@ -186,6 +195,22 @@ void main() {
       expect(find.byType(SettingsScreen), findsOneWidget);
 
       // English library: switch mode and render its Home and Browse.
+      await container
+          .read(libraryModeProvider.notifier)
+          .set(LibraryMode.wcoflix);
+      // Home rebuilds underneath (English, then Arabic again, whose first
+      // card autofocuses); it must not take focus away from Settings on top.
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      await container
+          .read(libraryModeProvider.notifier)
+          .set(LibraryMode.arabic);
+      await pumpFor(tester, const Duration(seconds: 1));
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<SettingsScreen>(),
+        isNotNull,
+        reason: 'focus stays on the Settings screen',
+      );
       await container
           .read(libraryModeProvider.notifier)
           .set(LibraryMode.wcoflix);

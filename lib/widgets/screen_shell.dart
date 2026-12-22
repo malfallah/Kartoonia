@@ -27,6 +27,12 @@ class ScreenShell extends StatefulWidget {
   /// Give the top bar an opaque background (see [TopBar.solid]).
   final bool solidBar;
 
+  /// The content's first data is still loading. The focus safety net waits
+  /// (it would otherwise grab whatever control is already built, e.g. a
+  /// filter chip, and the card that autofocuses when the data arrives would
+  /// lose its turn).
+  final bool contentLoading;
+
   const ScreenShell({
     super.key,
     required this.current,
@@ -35,6 +41,7 @@ class ScreenShell extends StatefulWidget {
     this.background,
     this.backdrop,
     this.solidBar = false,
+    this.contentLoading = false,
   });
 
   @override
@@ -58,37 +65,80 @@ class _ScreenShellState extends State<ScreenShell> {
     // in the content, or the screen's own tab. Costs nothing while focus is
     // on a control.
     _focusCheck = Timer.periodic(
-        const Duration(milliseconds: 150), (_) => _ensureVisibleFocus());
+      const Duration(milliseconds: 150),
+      (_) => _ensureVisibleFocus(),
+    );
   }
 
-  /// True when nothing that draws a highlight has focus: no focus at all, or
-  /// only a bare scope (the route's, the content's or the tabs').
-  bool _nothingHighlighted() {
-    final f = FocusManager.instance.primaryFocus;
-    return f == null || f is FocusScopeNode;
-  }
-
+  /// The first focusable control in [scope] in SCREEN order: top row first,
+  /// then from the reading start (left, or right in RTL). Focus-tree order
+  /// differs once lazily built items are rebuilt.
   FocusNode? _firstIn(FocusScopeNode scope) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    FocusNode? best;
+    Rect? bestRect;
     for (final n in scope.traversalDescendants) {
-      if (n.canRequestFocus && !n.skipTraversal && n.context != null) return n;
+      if (!n.canRequestFocus || n.skipTraversal || n.context == null) continue;
+      final r = n.rect;
+      if (best == null) {
+        best = n;
+        bestRect = r;
+        continue;
+      }
+      final b = bestRect!;
+      // Same visual row when their tops are within half a control's height.
+      final sameRow = (r.top - b.top).abs() < r.height / 2;
+      final better = sameRow
+          ? (rtl ? r.right > b.right : r.left < b.left)
+          : r.top < b.top;
+      if (better) {
+        best = n;
+        bestRect = r;
+      }
     }
-    return null;
+    return best;
   }
 
   void _ensureVisibleFocus() {
-    if (!mounted || !_nothingHighlighted()) {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    // Leave focus alone while another route (a dialog, the next screen) is
+    // on top.
+    if (route != null && !route.isCurrent) return;
+    final f = FocusManager.instance.primaryFocus;
+    // Focus on a real control of THIS screen: all good. (A control of a
+    // screen underneath, e.g. a Home card that autofocused while Settings
+    // was open, is invisible: take focus back.)
+    // The route's own scope encloses this shell (and both of its scopes).
+    final routeScope = FocusScope.of(context);
+    final mine =
+        f != null && (f == routeScope || f.ancestors.contains(routeScope));
+    if (mine && f is! FocusScopeNode) {
       _emptyChecks = 0;
       return;
     }
-    // Leave focus alone while another route (a dialog, the next screen) is
-    // on top.
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (widget.contentLoading) {
+      // Don't grab a control that's already built (the content's own
+      // autofocus card takes focus when the data arrives); meanwhile show
+      // a highlight on the screen's tab.
+      if (++_emptyChecks >= 3 && widget.showChrome) _focusTabs();
+      return;
+    }
+    // Where this screen last had focus, if that control still exists.
+    if (_contentScope.focusedChild != null) {
+      _contentScope.requestFocus();
+      return;
+    }
+    if (_tabsScope.focusedChild != null) {
+      _tabsScope.requestFocus();
+      return;
+    }
     final first = _firstIn(_contentScope);
     if (first != null) {
       _emptyChecks = 0;
       first.requestFocus();
     } else if (++_emptyChecks >= 3 && widget.showChrome) {
-      // Content has nothing to focus (empty, or still loading): the tabs.
+      // Content has nothing to focus: the tabs.
       _focusTabs();
     }
   }

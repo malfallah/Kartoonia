@@ -43,12 +43,12 @@ class SearchScreen extends ConsumerWidget {
     final List<ContentItem> results = everything
         ? (wcoAsync!.asData?.value ?? const <ContentItem>[])
         : (q.isEmpty
-            ? catalog.all
-                .where((x) => x.tmdb != null)
-                .where(passFilter)
-                .take(12)
-                .toList()
-            : catalog.search(q).where(passFilter).toList());
+              ? catalog.all
+                    .where((x) => x.tmdb != null)
+                    .where(passFilter)
+                    .take(12)
+                    .toList()
+              : catalog.search(q).where(passFilter).toList());
 
     return ScreenShell(
       current: 'search',
@@ -71,49 +71,63 @@ class SearchScreen extends ConsumerWidget {
                       color: AppColors.bg2,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06), width: 2),
+                        color: Colors.white.withValues(alpha: 0.06),
+                        width: 2,
+                      ),
                     ),
-                    child: Row(children: [
-                      const Icon(Icons.search,
-                          size: 30, color: AppColors.inkMute),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: Text(
-                          s.query.isNotEmpty
-                              ? s.query
-                              : t['searchPlaceholder']!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            color: s.query.isEmpty
-                                ? AppColors.inkMute
-                                : AppColors.ink,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.search,
+                          size: 30,
+                          color: AppColors.inkMute,
+                        ),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Text(
+                            s.query.isNotEmpty
+                                ? s.query
+                                : t['searchPlaceholder']!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              color: s.query.isEmpty
+                                  ? AppColors.inkMute
+                                  : AppColors.ink,
+                            ),
                           ),
                         ),
-                      ),
-                    ]),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 18),
                   // script toggle
-                  Row(children: [
-                    Text(t['kbHint']!,
+                  Row(
+                    children: [
+                      Text(
+                        t['kbHint']!,
                         style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.inkMute)),
-                    const SizedBox(width: 12),
-                    SelectableChip(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.inkMute,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SelectableChip(
                         label: t['kbLatin']!,
                         selected: s.kbScript == 'en',
-                        onPressed: () => notifier.setScript('en')),
-                    const SizedBox(width: 10),
-                    SelectableChip(
+                        onPressed: () => notifier.setScript('en'),
+                      ),
+                      const SizedBox(width: 10),
+                      SelectableChip(
                         label: t['kbArabic']!,
                         selected: s.kbScript == 'ar',
-                        onPressed: () => notifier.setScript('ar')),
-                  ]),
+                        onPressed: () => notifier.setScript('ar'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   _Keyboard(
                     script: s.kbScript,
@@ -133,45 +147,50 @@ class SearchScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [
-                    for (final f in const ['all', 'tv', 'movies'])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: SelectableChip(
-                          label: t['filter_$f']!,
-                          selected: s.filter == f,
-                          onPressed: () => notifier.setFilter(f),
+                  Row(
+                    children: [
+                      for (final f in const ['all', 'tv', 'movies'])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: SelectableChip(
+                            label: t['filter_$f']!,
+                            selected: s.filter == f,
+                            onPressed: () => notifier.setFilter(f),
+                          ),
                         ),
-                      ),
-                  ]),
+                    ],
+                  ),
                   const SizedBox(height: 20),
                   Text(
                     q.isEmpty
                         ? t['row_popular']!
                         : '${t['resultsFor']} · ${results.length}',
                     style: const TextStyle(
-                        fontFamily: Fonts.display,
-                        fontFamilyFallback: Fonts.fallback,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 30,
-                        color: AppColors.ink),
+                      fontFamily: Fonts.display,
+                      fontFamilyFallback: Fonts.fallback,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 30,
+                      color: AppColors.ink,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   Expanded(
                     child: wcoLoading
                         ? const Center(
                             child: CircularProgressIndicator(
-                                color: AppColors.primary))
+                              color: AppColors.primary,
+                            ),
+                          )
                         : results.isEmpty
                         ? _empty(t, q.isEmpty)
                         : GridView.builder(
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: Dims.resultCols,
-                              mainAxisSpacing: 22,
-                              crossAxisSpacing: 22,
-                              childAspectRatio: Dims.cardW / Dims.cardH,
-                            ),
+                                  crossAxisCount: Dims.resultCols,
+                                  mainAxisSpacing: 22,
+                                  crossAxisSpacing: 22,
+                                  childAspectRatio: Dims.cardW / Dims.cardH,
+                                ),
                             itemCount: results.length,
                             itemBuilder: (context, i) => EnsureVisibleOnFocus(
                               child: PosterCard(
@@ -194,23 +213,30 @@ class SearchScreen extends ConsumerWidget {
   }
 
   Widget _empty(Map<String, String> t, bool startTyping) => Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(30)),
-            child: const Icon(Icons.search, size: 60, color: AppColors.inkMute),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(30),
           ),
-          const SizedBox(height: 22),
-          Text(startTyping ? t['startTyping']! : t['noResults']!,
-              style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkMute)),
-        ]),
-      );
+          child: const Icon(Icons.search, size: 60, color: AppColors.inkMute),
+        ),
+        const SizedBox(height: 22),
+        Text(
+          startTyping ? t['startTyping']! : t['noResults']!,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: AppColors.inkMute,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Keyboard extends StatelessWidget {
@@ -237,35 +263,45 @@ class _Keyboard extends StatelessWidget {
     final keys = (script == 'ar' ? _kbAr : _kbEn).split('');
     const cols = 6;
     const gap = 12.0;
-    return LayoutBuilder(builder: (context, c) {
-      final keyW = (c.maxWidth - gap * (cols - 1)) / cols;
-      Widget tile(String label, VoidCallback onTap,
-              {bool util = false, int span = 1}) =>
-          _KeyTile(
-            label: label,
-            onPressed: onTap,
-            util: util,
-            width: keyW * span + gap * (span - 1),
-          );
-      return Directionality(
-        textDirection: script == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-        child: Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final k in keys) tile(k, () => onKey(k)),
-            tile(spaceLabel, onSpace, util: true, span: 2),
-            _KeyTile(
+    return LayoutBuilder(
+      builder: (context, c) {
+        final keyW = (c.maxWidth - gap * (cols - 1)) / cols;
+        Widget tile(
+          String label,
+          VoidCallback onTap, {
+          bool util = false,
+          int span = 1,
+          bool autofocus = false,
+        }) => _KeyTile(
+          label: label,
+          autofocus: autofocus,
+          onPressed: onTap,
+          util: util,
+          width: keyW * span + gap * (span - 1),
+        );
+        return Directionality(
+          textDirection: script == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          child: Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              // The page opens on the keyboard's first letter.
+              for (final (i, k) in keys.indexed)
+                tile(k, () => onKey(k), autofocus: i == 0),
+              tile(spaceLabel, onSpace, util: true, span: 2),
+              _KeyTile(
                 label: '',
                 icon: Icons.backspace_outlined,
                 onPressed: onDelete,
                 util: true,
-                width: keyW),
-            tile(clearLabel, onClear, util: true, span: 2),
-          ],
-        ),
-      );
-    });
+                width: keyW,
+              ),
+              tile(clearLabel, onClear, util: true, span: 2),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -275,7 +311,9 @@ class _KeyTile extends StatelessWidget {
   final VoidCallback onPressed;
   final bool util;
   final double width;
+  final bool autofocus;
   const _KeyTile({
+    this.autofocus = false,
     required this.label,
     this.icon,
     required this.onPressed,
@@ -286,6 +324,7 @@ class _KeyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Focusable(
+      autofocus: autofocus,
       onPressed: onPressed,
       builder: (context, focused) {
         final bg = focused
@@ -302,16 +341,20 @@ class _KeyTile extends StatelessWidget {
             height: Dims.keyH,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(Radii.key),
-                boxShadow: focused ? FocusStyle.button : null),
+              color: bg,
+              borderRadius: BorderRadius.circular(Radii.key),
+              boxShadow: focused ? FocusStyle.button : null,
+            ),
             child: icon != null
                 ? Icon(icon, size: 26, color: fg)
-                : Text(label,
+                : Text(
+                    label,
                     style: TextStyle(
-                        fontSize: util ? 20 : 28,
-                        fontWeight: FontWeight.w800,
-                        color: fg)),
+                      fontSize: util ? 20 : 28,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
+                  ),
           ),
         );
       },

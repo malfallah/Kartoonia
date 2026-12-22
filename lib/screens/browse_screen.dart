@@ -45,14 +45,15 @@ class BrowseScreen extends ConsumerWidget {
     final title = kind == 'movies'
         ? t['browse_movies']!
         : isMyList
-            ? t['browse_mylist']!
-            : t['browse_tv']!;
+        ? t['browse_mylist']!
+        : t['browse_tv']!;
 
     AsyncValue<List<ContentItem>>? wcoAsync;
     List<ContentItem> typeItems;
     if (wco) {
       final a = ref.watch(
-          kind == 'movies' ? wcoMoviesProvider : wcoTvBrowseProvider);
+        kind == 'movies' ? wcoMoviesProvider : wcoTvBrowseProvider,
+      );
       wcoAsync = a;
       typeItems = a.asData?.value ?? const [];
     } else if (isMyList) {
@@ -71,8 +72,7 @@ class BrowseScreen extends ConsumerWidget {
 
     // Sectioned (Mode A) only for the default, unfiltered Movies/TV view.
     // WCOFlix has no fame pool, so it always uses the flat A–Z grid.
-    final sectioned =
-        !isMyList && !wco && letter == null && category == null;
+    final sectioned = !isMyList && !wco && letter == null && category == null;
 
     // Genre-filtered base — feeds both the grid and the alpha bar present-set.
     final base = (category == null)
@@ -88,8 +88,8 @@ class BrowseScreen extends ConsumerWidget {
       final filtered = letter == null
           ? base
           : base
-              .where((s) => firstLetterFor(s.title, script) == letter)
-              .toList();
+                .where((s) => firstLetterFor(s.title, script) == letter)
+                .toList();
       shown = sortedForBrowse(filtered);
     }
 
@@ -108,17 +108,24 @@ class BrowseScreen extends ConsumerWidget {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(30)),
-                    child: const Icon(Icons.favorite_border,
-                        size: 58, color: AppColors.inkMute),
+                      color: Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Icon(
+                      Icons.favorite_border,
+                      size: 58,
+                      color: AppColors.inkMute,
+                    ),
                   ),
                   const SizedBox(height: 22),
-                  Text(isMyList ? t['mylist_empty']! : t['noResults']!,
-                      style: const TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.inkMute)),
+                  Text(
+                    isMyList ? t['mylist_empty']! : t['noResults']!,
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkMute,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -139,7 +146,7 @@ class BrowseScreen extends ConsumerWidget {
               child: PosterCard(
                 item: list[i],
                 expand: true,
-                autofocus: i == 0,
+                autofocus: i == 0 && (ModalRoute.isCurrentOf(context) ?? true),
                 movieLabel: t['movie']!,
                 onPressed: () => open(list[i]),
               ),
@@ -155,42 +162,52 @@ class BrowseScreen extends ConsumerWidget {
       final pool = famousPool(typeItems);
       final rows = <Widget>[];
 
-      final mostPopular =
-          dailyShuffled(pool.take(80).toList(), salt: 'b_most_$kind')
-              .take(30)
-              .toList();
-      rows.add(ContentRow(
-        // The page scrolls under the top bar: settle rows below it.
-        snapAlignment: _rowSnap,
-        title: t['most_popular']!,
-        count: mostPopular.length,
-        cards: [
-          for (final (k, i) in mostPopular.indexed)
-            PosterCard(
+      final mostPopular = dailyShuffled(
+        pool.take(80).toList(),
+        salt: 'b_most_$kind',
+      ).take(30).toList();
+      rows.add(
+        ContentRow(
+          // The page scrolls under the top bar: settle rows below it.
+          snapAlignment: _rowSnap,
+          title: t['most_popular']!,
+          count: mostPopular.length,
+          cards: [
+            for (final (k, i) in mostPopular.indexed)
+              PosterCard(
                 item: i,
-                // The page opens with its first card focused.
-                autofocus: k == 0,
+                // The page opens with its first card focused (not while
+                // another screen is on top: it would take focus there).
+                autofocus: k == 0 && (ModalRoute.isCurrentOf(context) ?? true),
                 movieLabel: t['movie']!,
-                onPressed: () => open(i)),
-        ],
-      ));
+                onPressed: () => open(i),
+              ),
+          ],
+        ),
+      );
 
       for (final entry in genreRowsFor(typeItems)) {
         final byFame = entry.value.toList()
           ..sort((a, b) => b.fameScore.compareTo(a.fameScore));
-        rows.add(ContentRow(
-        // The page scrolls under the top bar: settle rows below it.
-        snapAlignment: _rowSnap,
-          title: translateGenre(context, entry.key),
-          count: entry.value.length,
-          cards: [
-            for (final i in dailyShuffled(byFame.take(24).toList(),
-                    salt: 'b_${entry.key}_$kind')
-                .take(20))
-              PosterCard(
-                  item: i, movieLabel: t['movie']!, onPressed: () => open(i)),
-          ],
-        ));
+        rows.add(
+          ContentRow(
+            // The page scrolls under the top bar: settle rows below it.
+            snapAlignment: _rowSnap,
+            title: translateGenre(context, entry.key),
+            count: entry.value.length,
+            cards: [
+              for (final i in dailyShuffled(
+                byFame.take(24).toList(),
+                salt: 'b_${entry.key}_$kind',
+              ).take(20))
+                PosterCard(
+                  item: i,
+                  movieLabel: t['movie']!,
+                  onPressed: () => open(i),
+                ),
+            ],
+          ),
+        );
       }
       return rows;
     }
@@ -200,15 +217,19 @@ class BrowseScreen extends ConsumerWidget {
         : base.map((s) => firstLetterFor(s.title, script)).toSet();
     final letters = (script == 'ar' ? alphaAr : alphaEn).split('');
 
-    final headerCount =
-        (isMyList || sectioned) ? typeItems.length : shown.length;
+    final headerCount = (isMyList || sectioned)
+        ? typeItems.length
+        : shown.length;
 
     // Chip label for the filter button: the active genre (if any).
-    final activeFilterLabel = category != null ? translateGenre(context, category) : '';
+    final activeFilterLabel = category != null
+        ? translateGenre(context, category)
+        : '';
 
     return ScreenShell(
       // Rows and the A–Z rail scroll under the bar.
       solidBar: true,
+      contentLoading: wco && (wcoAsync?.isLoading ?? false),
       current: _navKey(),
       background: AppColors.bg1,
       child: CustomScrollView(
@@ -216,26 +237,36 @@ class BrowseScreen extends ConsumerWidget {
           const SliverToBoxAdapter(child: SizedBox(height: 150)),
           SliverToBoxAdapter(
             child: Padding(
-              padding:
-                  const EdgeInsets.fromLTRB(Spacing.pad, 0, Spacing.pad, 30),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.pad,
+                0,
+                Spacing.pad,
+                30,
+              ),
               child: Row(
                 textBaseline: TextBaseline.alphabetic,
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 children: [
-                  Text(title,
-                      style: const TextStyle(
-                          fontFamily: Fonts.display,
-                          fontFamilyFallback: Fonts.fallback,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 56,
-                          letterSpacing: -0.5,
-                          color: AppColors.ink)),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: Fonts.display,
+                      fontFamilyFallback: Fonts.fallback,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 56,
+                      letterSpacing: -0.5,
+                      color: AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(width: 16),
-                  Text('$headerCount',
-                      style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.inkMute)),
+                  Text(
+                    '$headerCount',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.inkMute,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -246,55 +277,64 @@ class BrowseScreen extends ConsumerWidget {
                 height: 70,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: Spacing.pad),
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.pad),
                   children: [
                     // Filter button — labels the active genre when one is set.
-                    _railChip(SelectableChip(
-                      label: activeFilterLabel.isEmpty
-                          ? t['browse_filter']!
-                          : activeFilterLabel,
-                      selected: category != null,
-                      radius: 13,
-                      onPressed: () =>
-                          _openFilter(context, ref, typeItems, category, t),
-                    )),
+                    _railChip(
+                      SelectableChip(
+                        label: activeFilterLabel.isEmpty
+                            ? t['browse_filter']!
+                            : activeFilterLabel,
+                        selected: category != null,
+                        radius: 13,
+                        onPressed: () =>
+                            _openFilter(context, ref, typeItems, category, t),
+                      ),
+                    ),
                     const SizedBox(width: 16),
                     // script toggle
-                    _railChip(SelectableChip(
-                      label: t['kbLatin']!,
-                      selected: script == 'en',
-                      radius: 13,
-                      minWidth: 56,
-                      onPressed: () =>
-                          ref.read(browseProvider.notifier).setScript('en'),
-                    )),
-                    _railChip(SelectableChip(
-                      label: t['kbArabic']!,
-                      selected: script == 'ar',
-                      radius: 13,
-                      minWidth: 56,
-                      onPressed: () =>
-                          ref.read(browseProvider.notifier).setScript('ar'),
-                    )),
-                    const SizedBox(width: 16),
-                    _railChip(SelectableChip(
-                      label: t['alpha_all']!,
-                      selected: letter == null,
-                      radius: 13,
-                      onPressed: () =>
-                          ref.read(browseProvider.notifier).setLetter(null),
-                    )),
-                    for (final L in letters)
-                      _railChip(SelectableChip(
-                        label: L,
-                        selected: letter == L,
-                        disabled: !present.contains(L),
+                    _railChip(
+                      SelectableChip(
+                        label: t['kbLatin']!,
+                        selected: script == 'en',
                         radius: 13,
-                        minWidth: 54,
+                        minWidth: 56,
                         onPressed: () =>
-                            ref.read(browseProvider.notifier).setLetter(L),
-                      )),
+                            ref.read(browseProvider.notifier).setScript('en'),
+                      ),
+                    ),
+                    _railChip(
+                      SelectableChip(
+                        label: t['kbArabic']!,
+                        selected: script == 'ar',
+                        radius: 13,
+                        minWidth: 56,
+                        onPressed: () =>
+                            ref.read(browseProvider.notifier).setScript('ar'),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    _railChip(
+                      SelectableChip(
+                        label: t['alpha_all']!,
+                        selected: letter == null,
+                        radius: 13,
+                        onPressed: () =>
+                            ref.read(browseProvider.notifier).setLetter(null),
+                      ),
+                    ),
+                    for (final L in letters)
+                      _railChip(
+                        SelectableChip(
+                          label: L,
+                          selected: letter == L,
+                          disabled: !present.contains(L),
+                          radius: 13,
+                          minWidth: 54,
+                          onPressed: () =>
+                              ref.read(browseProvider.notifier).setLetter(L),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -305,10 +345,11 @@ class BrowseScreen extends ConsumerWidget {
           else if (wco && (wcoAsync?.isLoading ?? false))
             const SliverToBoxAdapter(
               child: SizedBox(
-                  height: 400,
-                  child: Center(
-                      child: CircularProgressIndicator(
-                          color: AppColors.primary))),
+                height: 400,
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              ),
             )
           else
             grid(shown),
@@ -318,9 +359,9 @@ class BrowseScreen extends ConsumerWidget {
   }
 
   Widget _railChip(Widget child) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: EnsureVisibleOnFocus(child: Center(child: child)),
-      );
+    padding: const EdgeInsetsDirectional.only(end: 8),
+    child: EnsureVisibleOnFocus(child: Center(child: child)),
+  );
 
   /// D-pad genre picker. Hidden sections when the current items carry no genres
   /// (e.g. the WCOFlix grid). Picking a genre collapses the sectioned view into
@@ -333,28 +374,33 @@ class BrowseScreen extends ConsumerWidget {
     Map<String, String> t,
   ) {
     final genres = genresIn(items);
-    Widget sectionTitle(String s) => Text(s,
-        style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: AppColors.inkSoft));
+    Widget sectionTitle(String s) => Text(
+      s,
+      style: const TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        color: AppColors.inkSoft,
+      ),
+    );
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: AppColors.bg2,
-        insetPadding:
-            const EdgeInsets.symmetric(horizontal: 120, vertical: 80),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 120, vertical: 80),
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t['browse_filter']!,
-                  style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink)),
+              Text(
+                t['browse_filter']!,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
               const SizedBox(height: 20),
               Flexible(
                 child: SingleChildScrollView(
