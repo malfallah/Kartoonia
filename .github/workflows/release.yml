@@ -34,6 +34,19 @@ jobs:
           channel: stable
           cache: true
 
+      # The app compares its own version with the latest release tag to offer
+      # updates. A tag that doesn't match pubspec.yaml ships an APK that keeps
+      # offering itself as an update forever (this happened with v4.0.0).
+      - name: Check the tag matches the app version
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          app="$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+ ]+).*/\1/')"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$app" != "$tag" ]; then
+            echo "::error::Tag v$tag does not match pubspec.yaml version $app. Bump 'version:' in pubspec.yaml (and its +build number) before tagging."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
