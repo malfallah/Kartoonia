@@ -143,6 +143,8 @@ class BrowseScreen extends ConsumerWidget {
           ),
           delegate: SliverChildBuilderDelegate(
             (context, i) => EnsureVisibleOnFocus(
+              // Settle below the solid top bar (0.1 left the card's top under it).
+              alignment: 0.2,
               child: PosterCard(
                 item: list[i],
                 expand: true,
@@ -360,7 +362,8 @@ class BrowseScreen extends ConsumerWidget {
 
   Widget _railChip(Widget child) => Padding(
     padding: const EdgeInsetsDirectional.only(end: 8),
-    child: EnsureVisibleOnFocus(child: Center(child: child)),
+    // Settle below the solid top bar.
+    child: EnsureVisibleOnFocus(alignment: 0.13, child: Center(child: child)),
   );
 
   /// D-pad genre picker. Hidden sections when the current items carry no genres

@@ -52,6 +52,23 @@ class _ScreenShellState extends State<ScreenShell> {
   final FocusScopeNode _tabsScope = FocusScopeNode(debugLabel: 'tabs');
   final FocusScopeNode _contentScope = FocusScopeNode(debugLabel: 'content');
   final FocusNode _activeTab = FocusNode(debugLabel: 'activeTab');
+
+  /// An invisible node in the content, focused for an instant when the user
+  /// starts moving along the tabs before the content ever had focus. It
+  /// gives the content scope a focus history, which cancels the first
+  /// card's pending autofocus: otherwise that card would pull focus off the
+  /// tabs when its data arrives, mid-navigation.
+  final FocusNode _hold = FocusNode(
+    debugLabel: 'contentHold',
+    skipTraversal: true,
+  );
+
+  /// The content's last focused control, if it had a real one.
+  bool get _contentHadFocus {
+    final c = _contentScope.focusedChild;
+    return c != null && c != _hold;
+  }
+
   Timer? _focusCheck;
   // Consecutive checks that found nothing focused and nothing to focus.
   int _emptyChecks = 0;
@@ -113,7 +130,7 @@ class _ScreenShellState extends State<ScreenShell> {
     final routeScope = FocusScope.of(context);
     final mine =
         f != null && (f == routeScope || f.ancestors.contains(routeScope));
-    if (mine && f is! FocusScopeNode) {
+    if (mine && f is! FocusScopeNode && f != _hold) {
       _emptyChecks = 0;
       return;
     }
@@ -125,7 +142,7 @@ class _ScreenShellState extends State<ScreenShell> {
       return;
     }
     // Where this screen last had focus, if that control still exists.
-    if (_contentScope.focusedChild != null) {
+    if (_contentHadFocus) {
       _contentScope.requestFocus();
       return;
     }
@@ -149,6 +166,7 @@ class _ScreenShellState extends State<ScreenShell> {
     _tabsScope.dispose();
     _contentScope.dispose();
     _activeTab.dispose();
+    _hold.dispose();
     super.dispose();
   }
 
@@ -191,15 +209,27 @@ class _ScreenShellState extends State<ScreenShell> {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+    final k = event.logicalKey;
+    if (k == LogicalKeyboardKey.arrowDown) {
       // Back to where focus was in the content; if it never had a control
-      // focused, its first one (focusing the bare scope highlights nothing).
-      if (_contentScope.focusedChild != null) {
+      // focused, its first one. Nothing to go to yet (loading, empty): stay
+      // on the tab — focusing the bare content highlights nothing.
+      if (_contentHadFocus) {
         _contentScope.requestFocus();
-      } else {
-        (_firstIn(_contentScope) ?? _contentScope).requestFocus();
+      } else if (!widget.contentLoading) {
+        _firstIn(_contentScope)?.requestFocus();
       }
       return KeyEventResult.handled;
+    }
+    if ((k == LogicalKeyboardKey.arrowLeft ||
+            k == LogicalKeyboardKey.arrowRight) &&
+        _contentScope.focusedChild == null) {
+      // The user is choosing a tab: the content's autofocus must not pull
+      // focus away when it loads (see [_hold]). Focus returns to this tab at
+      // once, and the arrow then moves along the tabs as usual.
+      final here = FocusManager.instance.primaryFocus;
+      _hold.requestFocus();
+      here?.requestFocus();
     }
     return KeyEventResult.ignored;
   }
@@ -212,7 +242,13 @@ class _ScreenShellState extends State<ScreenShell> {
         skipTraversal: true,
         canRequestFocus: false,
         onKeyEvent: _contentKeys,
-        child: widget.child,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            widget.child,
+            Focus(focusNode: _hold, child: const SizedBox.shrink()),
+          ],
+        ),
       ),
     );
 
