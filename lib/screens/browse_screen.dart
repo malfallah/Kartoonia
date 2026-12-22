@@ -205,6 +205,8 @@ class BrowseScreen extends ConsumerWidget {
     final activeFilterLabel = category != null ? translateGenre(context, category) : '';
 
     return ScreenShell(
+      // Rows and the A–Z rail scroll under the bar.
+      solidBar: true,
       current: _navKey(),
       background: AppColors.bg1,
       child: CustomScrollView(

@@ -22,6 +22,9 @@ class ScreenShell extends StatefulWidget {
   /// fills the physical width on non-16:9 panels.
   final Widget? backdrop;
 
+  /// Give the top bar an opaque background (see [TopBar.solid]).
+  final bool solidBar;
+
   const ScreenShell({
     super.key,
     required this.current,
@@ -29,6 +32,7 @@ class ScreenShell extends StatefulWidget {
     this.showChrome = true,
     this.background,
     this.backdrop,
+    this.solidBar = false,
   });
 
   @override
@@ -58,7 +62,8 @@ class _ScreenShellState extends State<ScreenShell> {
       if (!moved && widget.showChrome) _focusTabs();
       return KeyEventResult.handled;
     }
-    return KeyEventResult.ignored; // left/right/down use default (scoped) traversal
+    return KeyEventResult
+        .ignored; // left/right/down use default (scoped) traversal
   }
 
   /// Move focus into the top bar ONTO A TAB: the one last used there, else
@@ -109,25 +114,30 @@ class _ScreenShellState extends State<ScreenShell> {
       backdrop: widget.backdrop,
       child: ColoredBox(
         color: widget.background ?? AppColors.bg1,
-        child: Stack(children: [
-          Positioned.fill(child: content),
-          if (widget.showChrome)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: FocusScope(
-                node: _tabsScope,
-                child: Focus(
-                  skipTraversal: true,
-                  canRequestFocus: false,
-                  onKeyEvent: _tabKeys,
-                  child: TopBar(
-                      current: widget.current, activeTabNode: _activeTab),
+        child: Stack(
+          children: [
+            Positioned.fill(child: content),
+            if (widget.showChrome)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: FocusScope(
+                  node: _tabsScope,
+                  child: Focus(
+                    skipTraversal: true,
+                    canRequestFocus: false,
+                    onKeyEvent: _tabKeys,
+                    child: TopBar(
+                      solid: widget.solidBar,
+                      current: widget.current,
+                      activeTabNode: _activeTab,
+                    ),
+                  ),
                 ),
               ),
-            ),
-        ]),
+          ],
+        ),
       ),
     );
   }

@@ -16,7 +16,16 @@ class TopBar extends ConsumerWidget {
   /// Given to the tab of the current screen, so the shell can land focus on
   /// it when the user moves up into the bar.
   final FocusNode? activeTabNode;
-  const TopBar({super.key, required this.current, this.activeTabNode});
+
+  /// Opaque background, for screens whose content scrolls under the bar
+  /// (otherwise the fade lets that content show through the tabs).
+  final bool solid;
+  const TopBar({
+    super.key,
+    required this.current,
+    this.activeTabNode,
+    this.solid = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,62 +33,69 @@ class TopBar extends ConsumerWidget {
     return Container(
       height: Dims.topBarH,
       padding: const EdgeInsets.symmetric(horizontal: Spacing.pad),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xEB0A0D1F), Color(0x000A0D1F)],
-        ),
-      ),
+      decoration: solid
+          ? const BoxDecoration(color: AppColors.bg1)
+          : const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xEB0A0D1F), Color(0x000A0D1F)],
+              ),
+            ),
       // Own traversal group so D-pad LEFT/RIGHT stays among the tabs and
       // content rows below never get horizontally "leaked" up into the tabs.
       child: FocusTraversalGroup(
         child: Row(
-        children: [
-          KartooniaBrand(brandA: t['brandA']!, brandB: t['brandB']!),
-          const SizedBox(width: 32),
-          _NavItem(
+          children: [
+            KartooniaBrand(brandA: t['brandA']!, brandB: t['brandB']!),
+            const SizedBox(width: 32),
+            _NavItem(
               label: t['nav_search']!,
               icon: Icons.search,
               active: current == 'search',
               focusNode: current == 'search' ? activeTabNode : null,
-              onPressed: () => AppNav.search(context)),
-          _NavItem(
+              onPressed: () => AppNav.search(context),
+            ),
+            _NavItem(
               label: t['nav_home']!,
               active: current == 'home',
               focusNode: current == 'home' ? activeTabNode : null,
-              onPressed: () => AppNav.home(context)),
-          _NavItem(
+              onPressed: () => AppNav.home(context),
+            ),
+            _NavItem(
               label: t['nav_tv']!,
               active: current == 'tv',
               focusNode: current == 'tv' ? activeTabNode : null,
-              onPressed: () => AppNav.browse(context, 'tv')),
-          _NavItem(
+              onPressed: () => AppNav.browse(context, 'tv'),
+            ),
+            _NavItem(
               label: t['nav_movies']!,
               active: current == 'movies',
               focusNode: current == 'movies' ? activeTabNode : null,
-              onPressed: () => AppNav.browse(context, 'movies')),
-          _NavItem(
+              onPressed: () => AppNav.browse(context, 'movies'),
+            ),
+            _NavItem(
               label: t['nav_mylist']!,
               active: current == 'mylist',
               focusNode: current == 'mylist' ? activeTabNode : null,
-              onPressed: () => AppNav.browse(context, 'mylist')),
-          const Spacer(),
-          // "Surprise me" — play a random cartoon from anywhere in the app.
-          _CircleAction(
-            icon: Icons.shuffle,
-            tooltip: t['shuffle']!,
-            onPressed: () => playRandom(context, ref),
-          ),
-          const SizedBox(width: 12),
-          _CircleAction(
-            icon: Icons.settings,
-            tooltip: t['settings']!,
-            focusNode: current == 'settings' ? activeTabNode : null,
-            onPressed: () => AppNav.settings(context),
-          ),
-        ],
-      ),
+              onPressed: () => AppNav.browse(context, 'mylist'),
+            ),
+            const Spacer(),
+            // "Surprise me" — play a random cartoon from anywhere in the app.
+            _CircleAction(
+              icon: Icons.shuffle,
+              tooltip: t['shuffle']!,
+              onPressed: () => playRandom(context, ref),
+            ),
+            const SizedBox(width: 12),
+            _CircleAction(
+              icon: Icons.settings,
+              tooltip: t['settings']!,
+              focusNode: current == 'settings' ? activeTabNode : null,
+              onPressed: () => AppNav.settings(context),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -91,11 +107,12 @@ class _CircleAction extends StatelessWidget {
   final String tooltip;
   final VoidCallback onPressed;
   final FocusNode? focusNode;
-  const _CircleAction(
-      {required this.icon,
-      required this.tooltip,
-      required this.onPressed,
-      this.focusNode});
+  const _CircleAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.focusNode,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -113,13 +130,16 @@ class _CircleAction extends StatelessWidget {
             height: 50,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color:
-                  focused ? Colors.white : Colors.white.withValues(alpha: 0.07),
+              color: focused
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.07),
               boxShadow: focused ? FocusStyle.button : null,
             ),
-            child: Icon(icon,
-                size: 27,
-                color: focused ? AppColors.onFocus : AppColors.inkSoft),
+            child: Icon(
+              icon,
+              size: 27,
+              color: focused ? AppColors.onFocus : AppColors.inkSoft,
+            ),
           ),
         ),
       ),
@@ -156,22 +176,29 @@ class _NavItem extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Radii.chip),
               color: focused ? Colors.white : Colors.transparent,
               boxShadow: focused ? FocusStyle.button : FocusStyle.idle,
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[
-                Icon(icon, size: 22, color: color),
-                const SizedBox(width: 9),
-              ],
-              Text(label,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 22, color: color),
+                  const SizedBox(width: 9),
+                ],
+                Text(
+                  label,
                   style: TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w700, color: color)),
-            ]),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
