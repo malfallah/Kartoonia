@@ -78,7 +78,7 @@ class SelectableChip extends StatelessWidget {
         border: sel || focused
             ? null
             : Border.all(color: Colors.white.withValues(alpha: 0.06)),
-        boxShadow: focused ? FocusStyle.button : null,
+        boxShadow: focused ? FocusStyle.button : FocusStyle.idle,
       ),
       child: Text(label,
           style: TextStyle(

@@ -12,12 +12,18 @@ class ContentRow extends StatelessWidget {
   final bool top10Badge;
   final List<Widget> cards;
 
+  /// Where the row settles in the page's scroll area when focus enters it
+  /// (an [EnsureVisibleOnFocus] alignment: 0 = flush with the top). Screens
+  /// whose scroll area runs under the top bar pass a larger value.
+  final double snapAlignment;
+
   const ContentRow({
     super.key,
     required this.title,
     required this.cards,
     this.count,
     this.top10Badge = false,
+    this.snapAlignment = 0,
   });
 
   @override
@@ -26,7 +32,7 @@ class ContentRow extends StatelessWidget {
     // When focus enters the row, bring the whole row (title included) to the
     // top of the page's scroll area; cards only scroll the row sideways.
     return EnsureVisibleOnFocus(
-      alignment: 0,
+      alignment: snapAlignment,
       nearestOnly: true,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 14),

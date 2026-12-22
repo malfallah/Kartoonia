@@ -13,8 +13,9 @@ Removed (all unused by the app, which resolves streams at play time):
 
 Wrong TMDB matches are dropped too: Arabic Toons and Stardima titles whose
 TMDB match is not animated (e.g. the Inspector Gadget cartoon matched to
-HBO's "True Detective", Cinderella to the 2015 live-action film) lose the
-`tmdb` block, so the app shows the source's own poster and description.
+HBO's "True Detective", Cinderella to the 2015 live-action film) keep only
+the match's id (still used to merge an Arabic Toons title with its Stardima
+twin), so the app shows the source's own poster and description.
 
 Every bundled catalog is also re-written as compact JSON (no indentation),
 which is smaller in the APK and faster to parse on a TV box.
@@ -42,15 +43,20 @@ def _tmdb_genres(t):
 
 
 def drop_live_action_tmdb(items):
-    """Remove TMDB matches that are not animated. Returns how many."""
+    """Strip TMDB matches that are not animated. Returns how many.
+
+    Only the match's id is kept: when an Arabic Toons title and its Stardima
+    twin carry the same id, the app still merges them into one card. The
+    wrong art, text, genres, English title and popularity all go.
+    """
     dropped = 0
     for it in items:
         t = it.get("tmdb")
-        if not isinstance(t, dict):
+        if not isinstance(t, dict) or set(t) <= {"tmdb_id", "match_dropped"}:
             continue
         genres = _tmdb_genres(t)
         if genres and "Animation" not in genres:
-            del it["tmdb"]
+            it["tmdb"] = {"tmdb_id": t.get("tmdb_id"), "match_dropped": True}
             dropped += 1
     return dropped
 

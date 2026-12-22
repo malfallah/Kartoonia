@@ -36,6 +36,15 @@ class FocusStyle {
     BoxShadow(color: ring, spreadRadius: 5),
     BoxShadow(color: Color(0xB3000000), blurRadius: 28, offset: Offset(0, 12)),
   ];
+
+  /// The unfocused counterpart of [button] for ANIMATED decorations: same
+  /// shape, fully transparent. Animating from `null` instead keeps the ring
+  /// fully orange while it shrinks, flooding a see-through control with
+  /// orange for the length of the transition.
+  static const List<BoxShadow> idle = [
+    BoxShadow(color: Color(0x00FFA23A), spreadRadius: 0),
+    BoxShadow(color: Color(0x00000000), blurRadius: 28, offset: Offset(0, 12)),
+  ];
 }
 
 class Radii {

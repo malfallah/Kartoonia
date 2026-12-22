@@ -32,7 +32,7 @@ class Pill extends StatelessWidget {
         Color bg;
         Color fg;
         Gradient? gradient;
-        List<BoxShadow>? shadow;
+        List<BoxShadow> shadow = FocusStyle.idle;
 
         switch (variant) {
           case PillVariant.primary:
@@ -43,7 +43,10 @@ class Pill extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: AppColors.primaryGradient,
             );
+            // Same two-shadow shape as FocusStyle.button so the focus
+            // animation blends ring-to-ring and glow-to-glow.
             shadow = [
+              FocusStyle.idle.first,
               BoxShadow(
                 color: AppColors.primary.withValues(alpha: 0.5),
                 blurRadius: 30,

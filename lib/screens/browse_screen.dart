@@ -20,6 +20,10 @@ import '../widgets/selectable_chip.dart';
 /// Home-style sectioned view (default "All": no letter, no genre filter) or a
 /// flat fame-sorted grid (a letter and/or a genre filter is active, sorted
 /// known-first). My List is always a plain grid in its own order.
+/// Row snap position on Browse (its scroll area starts under the ~108 px top
+/// bar): puts a ~450 px row's top about 120 px down a 1080 px viewport.
+const double _rowSnap = 0.19;
+
 class BrowseScreen extends ConsumerWidget {
   final String kind; // 'tv' | 'movies' | 'mylist'
   const BrowseScreen({super.key, required this.kind});
@@ -156,6 +160,8 @@ class BrowseScreen extends ConsumerWidget {
               .take(30)
               .toList();
       rows.add(ContentRow(
+        // The page scrolls under the top bar: settle rows below it.
+        snapAlignment: _rowSnap,
         title: t['most_popular']!,
         count: mostPopular.length,
         cards: [
@@ -171,6 +177,8 @@ class BrowseScreen extends ConsumerWidget {
         final byFame = entry.value.toList()
           ..sort((a, b) => b.fameScore.compareTo(a.fameScore));
         rows.add(ContentRow(
+        // The page scrolls under the top bar: settle rows below it.
+        snapAlignment: _rowSnap,
           title: translateGenre(context, entry.key),
           count: entry.value.length,
           cards: [

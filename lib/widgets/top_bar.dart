@@ -75,6 +75,7 @@ class TopBar extends ConsumerWidget {
           _CircleAction(
             icon: Icons.settings,
             tooltip: t['settings']!,
+            focusNode: current == 'settings' ? activeTabNode : null,
             onPressed: () => AppNav.settings(context),
           ),
         ],
@@ -89,12 +90,17 @@ class _CircleAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
+  final FocusNode? focusNode;
   const _CircleAction(
-      {required this.icon, required this.tooltip, required this.onPressed});
+      {required this.icon,
+      required this.tooltip,
+      required this.onPressed,
+      this.focusNode});
 
   @override
   Widget build(BuildContext context) {
     return Focusable(
+      focusNode: focusNode,
       onPressed: onPressed,
       builder: (context, focused) => AnimatedScale(
         scale: focused ? FocusStyle.scale : 1,
@@ -155,7 +161,7 @@ class _NavItem extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Radii.chip),
               color: focused ? Colors.white : Colors.transparent,
-              boxShadow: focused ? FocusStyle.button : null,
+              boxShadow: focused ? FocusStyle.button : FocusStyle.idle,
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[

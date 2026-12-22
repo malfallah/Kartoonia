@@ -280,8 +280,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
+    // When the series pool can't be shown, the Top 10 row leads instead
+    // (initial focus + spotlight), so the page never opens with nothing
+    // highlighted.
+    final seriesShown = series.valueOrNull?.isNotEmpty ?? false;
+    final top10Leads = !seriesShown && !series.isLoading;
+
     // "Top 10 Today": the site's own current Popular & Ongoing list.
     final top10Items = ref.watch(wcoTop10Provider).valueOrNull ?? const [];
+    if (top10Leads && top10Items.isNotEmpty) _seedSpot(top10Items.first);
     final top10Row = top10Items.isEmpty
         ? const SizedBox.shrink()
         : ContentRow(
@@ -292,6 +299,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Top10Card(
                   item: top10Items[i],
                   rank: i + 1,
+                  autofocus: top10Leads && i == 0,
                   onPressed: () => _open(top10Items[i]),
                   onFocused: _onCardFocused,
                 ),
@@ -301,6 +309,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Series lead (they play for everyone); one Movies row comes last
     // (WCOFlix plays most movies to its premium members only).
     return <Widget>[
+      if (top10Leads && top10Items.isEmpty) _emptyRow(t['noResults']!),
       slice(series, t['row_shows']!, 0, 24, salt: 'wco_tv1', lead: true),
       top10Row,
       slice(series, t['row_popular']!, 72, 24, salt: 'wco_tv2'),
@@ -308,6 +317,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       slice(movies, t['filter_movies']!, 0, 24, salt: 'wco_mv1'),
     ];
   }
+
+  /// Shown when the English library has nothing to list (e.g. offline and
+  /// the bundled data failed to load).
+  Widget _emptyRow(String message) => Padding(
+        padding:
+            const EdgeInsets.symmetric(horizontal: Spacing.pad, vertical: 40),
+        child: Text(message,
+            style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: AppColors.inkMute)),
+      );
 
   Widget _loadingRow(String title) => Padding(
         padding:
