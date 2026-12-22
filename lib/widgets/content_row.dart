@@ -123,7 +123,11 @@ class _ContentRowState extends State<ContentRow> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1.5,
+                          // Spacing would pull joined Arabic letters apart.
+                          letterSpacing:
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? 0
+                                  : 1.5,
                           color: AppColors.onPrimary,
                         ),
                       ),
