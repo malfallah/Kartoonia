@@ -245,20 +245,57 @@ class _SearchFieldState extends State<_SearchField> {
     return KeyEventResult.ignored;
   }
 
-  /// OK on the highlighted box starts typing (opens the keyboard).
+  /// OK on the highlighted box starts typing (opens the keyboard); Down
+  /// goes to the FIRST result (plain directional traversal picks the card
+  /// nearest the wide box's middle).
   KeyEventResult _boxKeys(FocusNode node, KeyEvent e) {
-    if (e is KeyDownEvent && _box.hasPrimaryFocus && _isOk(e.logicalKey)) {
+    if (e is! KeyDownEvent || !_box.hasPrimaryFocus) {
+      return KeyEventResult.ignored;
+    }
+    if (_isOk(e.logicalKey)) {
       _edit.requestFocus();
       return KeyEventResult.handled;
     }
+    if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+      final first = _firstResult();
+      if (first != null) {
+        first.requestFocus();
+        return KeyEventResult.handled;
+      }
+    }
     return KeyEventResult.ignored;
+  }
+
+  /// The top/start-most control below the box and its hint line (the first
+  /// result card), or null when there are no results.
+  FocusNode? _firstResult() {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final below = _box.rect.bottom + 60;
+    FocusNode? best;
+    for (final n in FocusScope.of(context).traversalDescendants) {
+      if (!n.canRequestFocus || n.skipTraversal || n.context == null) continue;
+      final r = n.rect;
+      if (r.top < below) continue;
+      if (best == null) {
+        best = n;
+        continue;
+      }
+      final b = best.rect;
+      final sameRow = (r.top - b.top).abs() < r.height / 2;
+      if (sameRow
+          ? (rtl ? r.right > b.right : r.left < b.left)
+          : r.top < b.top) {
+        best = n;
+      }
+    }
+    return best;
   }
 
   void _submitted(String _) {
     // Close the keyboard and move to the first result.
     _box.requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _box.focusInDirection(TraversalDirection.down);
+      if (mounted) _firstResult()?.requestFocus();
     });
   }
 

@@ -194,6 +194,17 @@ void main() {
       await key(tester, LogicalKeyboardKey.arrowDown);
       await pumpFor(tester, const Duration(milliseconds: 300));
       expect(editing(), isFalse, reason: 'Down leaves the box');
+      // Down from the box lands on the FIRST result.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      final firstCard = tester.widgetList<PosterCard>(find.byType(PosterCard));
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<PosterCard>()
+            ?.item,
+        firstCard.first.item,
+        reason: 'Down from the search box goes to the first result',
+      );
       container
           .read(searchProvider.notifier)
           .setQuery(lang == 'ar' ? 'نار' : 'naruto');
