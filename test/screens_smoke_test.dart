@@ -36,8 +36,9 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'),
-            (_) async => tmp.path);
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => tmp.path,
+        );
     catalog = await CatalogService.loadMerged();
     if (shots != null) await _loadFonts();
   });
@@ -49,7 +50,11 @@ void main() {
     }
   }
 
-  Future<void> key(WidgetTester tester, LogicalKeyboardKey k, {int times = 1}) async {
+  Future<void> key(
+    WidgetTester tester,
+    LogicalKeyboardKey k, {
+    int times = 1,
+  }) async {
     for (var i = 0; i < times; i++) {
       await tester.sendKeyEvent(k);
       await tester.pump(const Duration(milliseconds: 200));
@@ -75,22 +80,45 @@ void main() {
       SharedPreferences.setMockInitialValues({'kt/lang': lang});
       final storage = await StorageService.create();
 
-      final container = ProviderContainer(overrides: [
-        storageProvider.overrideWithValue(storage),
-        catalogProvider.overrideWithValue(catalog),
-        // The real one ticks every 6 hours; a pending timer fails the test.
-        wcoLiveRefreshProvider.overrideWith((ref) => Stream.value(0)),
-      ]);
-      await tester.pumpWidget(UncontrolledProviderScope(
-          container: container, child: const KartooniaApp()));
+      final container = ProviderContainer(
+        overrides: [
+          storageProvider.overrideWithValue(storage),
+          catalogProvider.overrideWithValue(catalog),
+          // The real one ticks every 6 hours; a pending timer fails the test.
+          wcoLiveRefreshProvider.overrideWith((ref) => Stream.value(0)),
+        ],
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const KartooniaApp(),
+        ),
+      );
 
       // Splash → Home.
       await pumpFor(tester, const Duration(seconds: 2));
       await shot(tester, '${lang}_1_home');
       expect(find.byType(HomeScreen), findsOneWidget);
 
+      // Scroll the Top 10 row (the first row here) to its end so rank 10
+      // (the widest numeral) is laid out too, then back.
+      final top10Scroll = tester.state<ScrollableState>(
+        find
+            .ancestor(
+              of: find.byType(Top10Card).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      top10Scroll.position.jumpTo(top10Scroll.position.maxScrollExtent);
+      await tester.pump();
+      expect(find.text('10'), findsOneWidget, reason: 'rank 10 laid out');
+      top10Scroll.position.jumpTo(0);
+      await tester.pump();
+
       // Down into the rows, open a title (Detail).
       await key(tester, LogicalKeyboardKey.arrowDown, times: 2);
+      await pumpFor(tester, const Duration(seconds: 1)); // scroll settles
       await shot(tester, '${lang}_2_home_rows');
       await key(tester, LogicalKeyboardKey.select);
       await pumpFor(tester, const Duration(seconds: 1));
@@ -102,17 +130,6 @@ void main() {
       await tester.binding.handlePopRoute();
       await pumpFor(tester, const Duration(seconds: 1));
       expect(find.byType(DetailScreen), findsNothing);
-
-      // The Top 10 row lays out lazily; scroll it to the end so rank 10 (the
-      // widest numeral) is laid out too.
-      final top10Scroll = tester.state<ScrollableState>(find
-          .ancestor(
-              of: find.byType(Top10Card).first,
-              matching: find.byType(Scrollable))
-          .first);
-      top10Scroll.position.jumpTo(top10Scroll.position.maxScrollExtent);
-      await tester.pump();
-      expect(find.text('10'), findsOneWidget, reason: 'rank 10 laid out');
 
       final t = container.read(stringsProvider);
       Future<void> tab(String label, String shotName, Type screen) async {
@@ -126,9 +143,15 @@ void main() {
       await tab(t['nav_movies']!, '${lang}_6_browse_movies', BrowseScreen);
       await tab(t['nav_mylist']!, '${lang}_7_mylist', BrowseScreen);
       await tab(t['nav_search']!, '${lang}_8_search', SearchScreen);
-      container.read(searchProvider.notifier).setQuery(lang == 'ar' ? 'نار' : 'naruto');
+      container
+          .read(searchProvider.notifier)
+          .setQuery(lang == 'ar' ? 'نار' : 'naruto');
       await pumpFor(tester, const Duration(milliseconds: 500));
-      expect(find.byType(PosterCard), findsWidgets, reason: 'search finds titles');
+      expect(
+        find.byType(PosterCard),
+        findsWidgets,
+        reason: 'search finds titles',
+      );
       await shot(tester, '${lang}_9_search_typed');
 
       await tester.tap(find.byIcon(Icons.settings));
@@ -137,10 +160,14 @@ void main() {
       expect(find.byType(SettingsScreen), findsOneWidget);
 
       // English library: switch mode and render its Home and Browse.
-      await container.read(libraryModeProvider.notifier).set(LibraryMode.wcoflix);
+      await container
+          .read(libraryModeProvider.notifier)
+          .set(LibraryMode.wcoflix);
       await tab(t['nav_home']!, '${lang}_11_home_english', HomeScreen);
       await tab(t['nav_tv']!, '${lang}_12_browse_english', BrowseScreen);
-      await container.read(libraryModeProvider.notifier).set(LibraryMode.arabic);
+      await container
+          .read(libraryModeProvider.notifier)
+          .set(LibraryMode.arabic);
       await tab(t['nav_home']!, '${lang}_13_home_back', HomeScreen);
 
       expect(tester.takeException(), isNull);

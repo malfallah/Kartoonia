@@ -24,6 +24,20 @@ class AppColors {
   static const primaryGradient = [primary, primary2];
 }
 
+/// The one focus look used everywhere, made to read from across the room:
+/// focused controls get a white fill with a thick orange ring, focused cards a
+/// white frame with the same orange ring, and both grow by [scale].
+class FocusStyle {
+  static const Color ring = AppColors.primary2;
+  static const double scale = 1.08;
+
+  /// Shadows for a focused button / chip / key / tile (on a white fill).
+  static const List<BoxShadow> button = [
+    BoxShadow(color: ring, spreadRadius: 5),
+    BoxShadow(color: Color(0xB3000000), blurRadius: 28, offset: Offset(0, 12)),
+  ];
+}
+
 class Radii {
   static const double card = 18;
   static const double lg = 26;

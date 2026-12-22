@@ -15,7 +15,8 @@ TextStyle _displayStyle(double size, [FontWeight w = FontWeight.w500]) =>
       height: 1.05,
     );
 
-/// White focus ring (design `.card-ring`) drawn just outside the card.
+/// The focus frame drawn just outside a focused card: white frame + orange
+/// ring (see [FocusStyle]).
 class _CardRing extends StatelessWidget {
   final bool visible;
   final double radius;
@@ -36,7 +37,11 @@ class _CardRing extends StatelessWidget {
               borderRadius: BorderRadius.circular(radius + 4),
               border: Border.all(color: Colors.white, width: 5),
               boxShadow: const [
-                BoxShadow(color: Color(0x52000000), blurRadius: 1.5),
+                BoxShadow(color: FocusStyle.ring, spreadRadius: 5),
+                BoxShadow(
+                    color: Color(0x99000000),
+                    blurRadius: 30,
+                    offset: Offset(0, 14)),
               ],
             ),
           ),
@@ -87,6 +92,8 @@ class PosterCard extends StatelessWidget {
   final bool expand; // fill parent (for grid cells) instead of fixed size
   final String movieLabel;
   final VoidCallback? onLongPress; // press-and-hold OK / touch long-press
+  /// Called with [item] when this card gains focus (drives Home's spotlight).
+  final ValueChanged<ContentItem>? onFocused;
 
   const PosterCard({
     super.key,
@@ -99,6 +106,7 @@ class PosterCard extends StatelessWidget {
     this.expand = false,
     this.movieLabel = 'فيلم',
     this.onLongPress,
+    this.onFocused,
   });
 
   @override
@@ -111,6 +119,9 @@ class PosterCard extends StatelessWidget {
       autofocus: autofocus,
       onPressed: onPressed,
       onLongPress: onLongPress,
+      onFocusChange: (f) {
+        if (f) onFocused?.call(item);
+      },
       builder: (context, focused) {
         final stack = Stack(clipBehavior: Clip.none, children: [
                 Positioned.fill(
@@ -191,7 +202,7 @@ class PosterCard extends StatelessWidget {
 
         final content = RepaintBoundary(
           child: AnimatedScale(
-            scale: focused ? 1.04 : 1,
+            scale: focused ? FocusStyle.scale : 1,
             duration: const Duration(milliseconds: 200),
             curve: ease,
             child: Transform.translate(
@@ -240,21 +251,29 @@ class BackdropCard extends StatelessWidget {
   final ContentItem item;
   final VoidCallback onPressed;
   final String genreLine;
+  final bool autofocus;
+  final ValueChanged<ContentItem>? onFocused;
   const BackdropCard({
     super.key,
     required this.item,
     required this.onPressed,
     this.genreLine = '',
+    this.autofocus = false,
+    this.onFocused,
   });
 
   @override
   Widget build(BuildContext context) {
     return Focusable(
+      autofocus: autofocus,
       onPressed: onPressed,
+      onFocusChange: (f) {
+        if (f) onFocused?.call(item);
+      },
       builder: (context, focused) {
         return RepaintBoundary(
           child: AnimatedScale(
-          scale: focused ? 1.04 : 1,
+          scale: focused ? FocusStyle.scale : 1,
           duration: const Duration(milliseconds: 200),
           curve: ease,
           child: SizedBox(
@@ -311,21 +330,29 @@ class Top10Card extends StatelessWidget {
   final ContentItem item;
   final int rank;
   final VoidCallback onPressed;
+  final bool autofocus;
+  final ValueChanged<ContentItem>? onFocused;
   const Top10Card({
     super.key,
     required this.item,
     required this.rank,
     required this.onPressed,
+    this.autofocus = false,
+    this.onFocused,
   });
 
   @override
   Widget build(BuildContext context) {
     return Focusable(
+      autofocus: autofocus,
       onPressed: onPressed,
+      onFocusChange: (f) {
+        if (f) onFocused?.call(item);
+      },
       builder: (context, focused) {
         return RepaintBoundary(
           child: AnimatedScale(
-          scale: focused ? 1.04 : 1,
+          scale: focused ? FocusStyle.scale : 1,
           duration: const Duration(milliseconds: 200),
           curve: ease,
           child: SizedBox(

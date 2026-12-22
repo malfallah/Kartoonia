@@ -41,7 +41,7 @@ class SelectableChip extends StatelessWidget {
       autofocus: autofocus,
       onPressed: onPressed,
       builder: (context, focused) => AnimatedScale(
-        scale: focused ? 1.06 : 1,
+        scale: focused ? FocusStyle.scale : 1,
         duration: const Duration(milliseconds: 150),
         curve: ease,
         child: _box(selected, focused),
@@ -78,17 +78,7 @@ class SelectableChip extends StatelessWidget {
         border: sel || focused
             ? null
             : Border.all(color: Colors.white.withValues(alpha: 0.06)),
-        boxShadow: focused
-            ? [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.7),
-                    blurRadius: 36,
-                    offset: const Offset(0, 16)),
-                BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.25),
-                    spreadRadius: 4),
-              ]
-            : null,
+        boxShadow: focused ? FocusStyle.button : null,
       ),
       child: Text(label,
           style: TextStyle(

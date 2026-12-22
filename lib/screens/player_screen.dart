@@ -1161,14 +1161,19 @@ class _CtrlButton extends StatelessWidget {
                   ? Container(
                       width: size,
                       height: size,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: bg,
+                          boxShadow: focused ? FocusStyle.button : null),
                       child: Icon(icon, size: iconSize, color: fg),
                     )
                   : Container(
                       height: 64,
                       padding: EdgeInsets.symmetric(horizontal: 24),
                       decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999), color: bg),
+                          borderRadius: BorderRadius.circular(999),
+                          color: bg,
+                          boxShadow: focused ? FocusStyle.button : null),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(icon, size: 28, color: fg),
                         SizedBox(width: 10),
@@ -1343,6 +1348,7 @@ class _ServerOption extends StatelessWidget {
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(16),
+              boxShadow: focused ? FocusStyle.button : null,
               border: Border.all(
                 color: selected && !focused
                     ? AppColors.accent

@@ -302,7 +302,9 @@ class _KeyTile extends StatelessWidget {
             height: Dims.keyH,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: bg, borderRadius: BorderRadius.circular(Radii.key)),
+                color: bg,
+                borderRadius: BorderRadius.circular(Radii.key),
+                boxShadow: focused ? FocusStyle.button : null),
             child: icon != null
                 ? Icon(icon, size: 26, color: fg)
                 : Text(label,

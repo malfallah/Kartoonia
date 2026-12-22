@@ -589,14 +589,7 @@ class _EpisodeCard extends StatelessWidget {
                       ? Colors.transparent
                       : Colors.white.withValues(alpha: 0.06),
                   width: 2),
-              boxShadow: focused
-                  ? [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          blurRadius: 30,
-                          offset: const Offset(0, 12))
-                    ]
-                  : null,
+              boxShadow: focused ? FocusStyle.button : null,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,

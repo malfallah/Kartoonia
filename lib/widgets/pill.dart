@@ -65,22 +65,11 @@ class Pill extends StatelessWidget {
           gradient = null;
           bg = Colors.white;
           fg = AppColors.onFocus;
-          shadow = [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.7),
-              blurRadius: 36,
-              offset: const Offset(0, 16),
-            ),
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.25),
-              blurRadius: 0,
-              spreadRadius: 4,
-            ),
-          ];
+          shadow = FocusStyle.button;
         }
 
         return AnimatedScale(
-          scale: focused ? 1.06 : 1,
+          scale: focused ? FocusStyle.scale : 1,
           duration: const Duration(milliseconds: 160),
           curve: ease,
           child: AnimatedContainer(

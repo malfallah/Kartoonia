@@ -13,6 +13,10 @@ import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A TV is driven by a remote: always draw the focus highlight. (Flutter's
+  // default on Android hides it until the first key press.)
+  FocusManager.instance.highlightStrategy =
+      FocusHighlightStrategy.alwaysTraditional;
   // Initialize libmpv once for the process (required before any Player is built).
   MediaKit.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);

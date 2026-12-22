@@ -88,7 +88,7 @@ class _CircleAction extends StatelessWidget {
     return Focusable(
       onPressed: onPressed,
       builder: (context, focused) => AnimatedScale(
-        scale: focused ? 1.06 : 1,
+        scale: focused ? FocusStyle.scale : 1,
         duration: const Duration(milliseconds: 160),
         child: Semantics(
           label: tooltip,
@@ -100,6 +100,7 @@ class _CircleAction extends StatelessWidget {
               shape: BoxShape.circle,
               color:
                   focused ? Colors.white : Colors.white.withValues(alpha: 0.07),
+              boxShadow: focused ? FocusStyle.button : null,
             ),
             child: Icon(icon,
                 size: 27,
@@ -132,7 +133,7 @@ class _NavItem extends StatelessWidget {
             ? AppColors.onFocus
             : (active ? AppColors.ink : AppColors.inkMute);
         return AnimatedScale(
-          scale: focused ? 1.06 : 1,
+          scale: focused ? FocusStyle.scale : 1,
           duration: const Duration(milliseconds: 160),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
@@ -142,6 +143,7 @@ class _NavItem extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Radii.chip),
               color: focused ? Colors.white : Colors.transparent,
+              boxShadow: focused ? FocusStyle.button : null,
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[
