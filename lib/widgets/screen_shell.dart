@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/theme.dart';
@@ -43,9 +45,57 @@ class _ScreenShellState extends State<ScreenShell> {
   final FocusScopeNode _tabsScope = FocusScopeNode(debugLabel: 'tabs');
   final FocusScopeNode _contentScope = FocusScopeNode(debugLabel: 'content');
   final FocusNode _activeTab = FocusNode(debugLabel: 'activeTab');
+  Timer? _focusCheck;
+  // Consecutive checks that found nothing focused and nothing to focus.
+  int _emptyChecks = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Safety net, for the screen's whole life: a VISIBLE control must have
+    // focus. If none does (no card autofocused, an empty My List, the
+    // focused card replaced after a library switch), focus the first control
+    // in the content, or the screen's own tab. Costs nothing while focus is
+    // on a control.
+    _focusCheck = Timer.periodic(
+        const Duration(milliseconds: 150), (_) => _ensureVisibleFocus());
+  }
+
+  /// True when nothing that draws a highlight has focus: no focus at all, or
+  /// only a bare scope (the route's, the content's or the tabs').
+  bool _nothingHighlighted() {
+    final f = FocusManager.instance.primaryFocus;
+    return f == null || f is FocusScopeNode;
+  }
+
+  FocusNode? _firstIn(FocusScopeNode scope) {
+    for (final n in scope.traversalDescendants) {
+      if (n.canRequestFocus && !n.skipTraversal && n.context != null) return n;
+    }
+    return null;
+  }
+
+  void _ensureVisibleFocus() {
+    if (!mounted || !_nothingHighlighted()) {
+      _emptyChecks = 0;
+      return;
+    }
+    // Leave focus alone while another route (a dialog, the next screen) is
+    // on top.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final first = _firstIn(_contentScope);
+    if (first != null) {
+      _emptyChecks = 0;
+      first.requestFocus();
+    } else if (++_emptyChecks >= 3 && widget.showChrome) {
+      // Content has nothing to focus (empty, or still loading): the tabs.
+      _focusTabs();
+    }
+  }
 
   @override
   void dispose() {
+    _focusCheck?.cancel();
     _tabsScope.dispose();
     _contentScope.dispose();
     _activeTab.dispose();
@@ -92,7 +142,13 @@ class _ScreenShellState extends State<ScreenShell> {
       return KeyEventResult.ignored;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      _contentScope.requestFocus();
+      // Back to where focus was in the content; if it never had a control
+      // focused, its first one (focusing the bare scope highlights nothing).
+      if (_contentScope.focusedChild != null) {
+        _contentScope.requestFocus();
+      } else {
+        (_firstIn(_contentScope) ?? _contentScope).requestFocus();
+      }
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;

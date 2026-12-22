@@ -165,9 +165,11 @@ class BrowseScreen extends ConsumerWidget {
         title: t['most_popular']!,
         count: mostPopular.length,
         cards: [
-          for (final i in mostPopular)
+          for (final (k, i) in mostPopular.indexed)
             PosterCard(
                 item: i,
+                // The page opens with its first card focused.
+                autofocus: k == 0,
                 movieLabel: t['movie']!,
                 onPressed: () => open(i)),
         ],

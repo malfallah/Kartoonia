@@ -158,6 +158,11 @@ void main() {
         await pumpFor(tester, const Duration(seconds: 1));
         await shot(tester, shotName);
         expect(find.byType(screen), findsOneWidget, reason: shotName);
+        // The screen must open with a highlighted control, not a bare scope.
+        final f = FocusManager.instance.primaryFocus;
+        expect(f, isNotNull, reason: '$shotName: something has focus');
+        expect(f, isNot(isA<FocusScopeNode>()),
+            reason: '$shotName: focus is on a visible control');
       }
 
       await tab(t['nav_tv']!, '${lang}_5_browse_tv', BrowseScreen);
