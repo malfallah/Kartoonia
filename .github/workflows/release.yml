@@ -2,7 +2,7 @@ name: Release APK
 
 # Builds the release APK and attaches it to a GitHub Release whenever a version
 # tag (v*) is pushed. The asset is always named Kartoonia.apk so the stable link
-# https://github.com/ItisMoe/Kartoonia/releases/latest/download/Kartoonia.apk
+# https://github.com/malfallah/Kartoonia/releases/latest/download/Kartoonia.apk
 # always serves the newest build. Can also be run manually from the Actions tab.
 
 on:

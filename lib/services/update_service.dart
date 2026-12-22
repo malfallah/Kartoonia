@@ -39,7 +39,7 @@ class AppRelease {
 /// common case of no *published* release yet — a bare git tag is not a release,
 /// so the API 404s) resolves to `null` so the app never blocks or nags on error.
 class UpdateService {
-  static const _owner = 'ItisMoe';
+  static const _owner = 'malfallah';
   static const _repo = 'Kartoonia';
   static final Uri _latest =
       Uri.parse('https://api.github.com/repos/$_owner/$_repo/releases/latest');

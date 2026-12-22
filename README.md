@@ -33,14 +33,14 @@ The interface itself is available in **English** and **Arabic** (right-to-left).
 
 ## Highlights
 
-- **Spotlight Home.** The top of the screen shows the artwork, year, genres and story of whatever you're on. Below it: Keep Watching, My List, Top 10 Today, popular shows, movie night and genre rows that refresh every day.
+- **Spotlight Home.** The top of the screen shows the artwork, year, genres and story of whatever you're on. Below it: Keep Watching, My List, Top 10 Today (a daily pick of popular titles), popular shows, movie night and genre rows, reshuffled every day.
 - **Picks up where you left off.** Every episode and movie remembers its position, and Keep Watching takes you straight back in.
 - **My List.** Save shows and movies with one button and find them on their own tab.
 - **Search by voice.** Search uses your TV's own keyboard, so you can type with the remote or hold the mic button and say the name.
-- **Several sources per title.** When a show exists on more than one site, you can switch between them, or between the Arabic dub and the original audio, right on its page.
+- **Several sources per title.** When a show exists on more than one site, you can switch between them right on its page, and when an English version exists, between the Arabic dub and the original audio.
 - **Reliable playback.** If a server fails, the player tries the next one by itself. The next episode starts automatically (you can turn this off).
 - **Surprise Me.** The shuffle button in the top bar plays something random.
-- **Stays up to date.** New versions are announced inside the app and install over the old one; your list and progress are kept.
+- **Stays up to date.** New versions are announced inside the app, which downloads them and opens the installer for you; your list and progress are kept.
 
 ## A tour
 
@@ -62,7 +62,7 @@ Play or resume, add to My List, pick a season and episode, and see similar title
 
 <img src="docs/screenshots/detail.jpg" alt="A show's page with seasons and episodes" width="100%" />
 
-When a title is on more than one site, its page lets you choose the **source** and the **audio** (Arabic dub or original).
+When a title is on more than one site, its page lets you choose the **source**, and when an English version exists, the **audio** (Arabic dub or original).
 
 <img src="docs/screenshots/sources.jpg" alt="Source and audio pickers on a show's page" width="100%" />
 
@@ -119,7 +119,7 @@ adb install -r Kartoonia.apk
 
 ### Updating
 
-When a new version is out, Kartoonia tells you on start-up and installs it for you. You can also check from **Settings → Check for updates**. Your list, progress and settings are kept.
+When a new version is out, Kartoonia tells you on start-up, downloads it and opens Android's installer; just confirm. You can also check from **Settings → Check for updates**. Your list, progress and settings are kept.
 
 ## Using the remote
 
