@@ -178,6 +178,22 @@ void main() {
       await tab(t['nav_movies']!, '${lang}_6_browse_movies', BrowseScreen);
       await tab(t['nav_mylist']!, '${lang}_7_mylist', BrowseScreen);
       await tab(t['nav_search']!, '${lang}_8_search', SearchScreen);
+      // The search box opens highlighted; OK starts typing with the TV's
+      // own keyboard (voice input works there); Down leaves the box.
+      bool editing() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<EditableText>() !=
+          null;
+      expect(editing(), isFalse, reason: 'keyboard closed until OK');
+      await key(tester, LogicalKeyboardKey.select);
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      expect(editing(), isTrue, reason: 'OK on the box starts typing');
+      await tester.enterText(find.byType(TextField), 'abc');
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      expect(container.read(searchProvider).query, 'abc');
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await pumpFor(tester, const Duration(milliseconds: 300));
+      expect(editing(), isFalse, reason: 'Down leaves the box');
       container
           .read(searchProvider.notifier)
           .setQuery(lang == 'ar' ? 'نار' : 'naruto');

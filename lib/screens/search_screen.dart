@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/content_item.dart';
 import '../navigation.dart';
@@ -8,15 +9,8 @@ import '../theme/theme.dart';
 import '../theme/layout.dart';
 import '../widgets/content_card.dart';
 import '../widgets/ensure_visible.dart';
-import '../widgets/focusable.dart';
 import '../widgets/screen_shell.dart';
 import '../widgets/selectable_chip.dart';
-
-const _kbEn = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-// Base 28 letters plus the hamza/alef variants, taa marbuta and alef maqsura
-// that titles actually use. Search normalizes these (see CatalogService), so
-// every variant still matches its plain form.
-const _kbAr = 'اأإآءبتةثجحخدذرزسشصضطظعغفقكلمنهوؤيئى';
 
 class SearchScreen extends ConsumerWidget {
   const SearchScreen({super.key});
@@ -53,158 +47,90 @@ class SearchScreen extends ConsumerWidget {
     return ScreenShell(
       current: 'search',
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Spacing.pad, 150, Spacing.pad, 48),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(Spacing.pad, 150, Spacing.pad, 0),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // keyboard side
-            SizedBox(
-              width: 560,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // field
-                  Container(
-                    height: 84,
-                    padding: const EdgeInsets.symmetric(horizontal: 26),
-                    decoration: BoxDecoration(
-                      color: AppColors.bg2,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        width: 2,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.search,
-                          size: 30,
-                          color: AppColors.inkMute,
-                        ),
-                        const SizedBox(width: 18),
-                        Expanded(
-                          child: Text(
-                            s.query.isNotEmpty
-                                ? s.query
-                                : t['searchPlaceholder']!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              color: s.query.isEmpty
-                                  ? AppColors.inkMute
-                                  : AppColors.ink,
-                            ),
-                          ),
-                        ),
-                      ],
+            Row(
+              children: [
+                SizedBox(
+                  width: 860,
+                  child: _SearchField(
+                    query: s.query,
+                    hint: t['searchPlaceholder']!,
+                    onChanged: notifier.setQuery,
+                  ),
+                ),
+                const SizedBox(width: 32),
+                for (final f in const ['all', 'tv', 'movies'])
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: SelectableChip(
+                      label: t['filter_$f']!,
+                      selected: s.filter == f,
+                      onPressed: () => notifier.setFilter(f),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  // script toggle
-                  Row(
-                    children: [
-                      Text(
-                        t['kbHint']!,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.inkMute,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      SelectableChip(
-                        label: t['kbLatin']!,
-                        selected: s.kbScript == 'en',
-                        onPressed: () => notifier.setScript('en'),
-                      ),
-                      const SizedBox(width: 10),
-                      SelectableChip(
-                        label: t['kbArabic']!,
-                        selected: s.kbScript == 'ar',
-                        onPressed: () => notifier.setScript('ar'),
-                      ),
-                    ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(Icons.mic_none, size: 22, color: AppColors.inkMute),
+                const SizedBox(width: 8),
+                Text(
+                  t['searchVoiceHint']!,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkMute,
                   ),
-                  const SizedBox(height: 16),
-                  _Keyboard(
-                    script: s.kbScript,
-                    onKey: notifier.type,
-                    onSpace: () => notifier.type(' '),
-                    onDelete: notifier.backspace,
-                    onClear: notifier.clear,
-                    spaceLabel: t['space']!,
-                    clearLabel: t['clear']!,
-                  ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 26),
+            Text(
+              q.isEmpty
+                  ? t['row_popular']!
+                  : '${t['resultsFor']} · ${results.length}',
+              style: const TextStyle(
+                fontFamily: Fonts.display,
+                fontFamilyFallback: Fonts.fallback,
+                fontWeight: FontWeight.w500,
+                fontSize: 30,
+                color: AppColors.ink,
               ),
             ),
-            const SizedBox(width: 56),
-            // results side
+            const SizedBox(height: 20),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      for (final f in const ['all', 'tv', 'movies'])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: SelectableChip(
-                            label: t['filter_$f']!,
-                            selected: s.filter == f,
-                            onPressed: () => notifier.setFilter(f),
+              child: wcoLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : results.isEmpty
+                  ? _empty(t, q.isEmpty)
+                  : GridView.builder(
+                      clipBehavior: Clip.none,
+                      padding: const EdgeInsets.only(top: 12, bottom: 48),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: Dims.browseCols,
+                            mainAxisSpacing: 28,
+                            crossAxisSpacing: 22,
+                            childAspectRatio: Dims.cardW / Dims.cardH,
                           ),
+                      itemCount: results.length,
+                      itemBuilder: (context, i) => EnsureVisibleOnFocus(
+                        child: PosterCard(
+                          item: results[i],
+                          expand: true,
+                          movieLabel: t['movie']!,
+                          onPressed: () => AppNav.detail(context, results[i]),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    q.isEmpty
-                        ? t['row_popular']!
-                        : '${t['resultsFor']} · ${results.length}',
-                    style: const TextStyle(
-                      fontFamily: Fonts.display,
-                      fontFamilyFallback: Fonts.fallback,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 30,
-                      color: AppColors.ink,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Expanded(
-                    child: wcoLoading
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : results.isEmpty
-                        ? _empty(t, q.isEmpty)
-                        : GridView.builder(
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: Dims.resultCols,
-                                  mainAxisSpacing: 22,
-                                  crossAxisSpacing: 22,
-                                  childAspectRatio: Dims.cardW / Dims.cardH,
-                                ),
-                            itemCount: results.length,
-                            itemBuilder: (context, i) => EnsureVisibleOnFocus(
-                              child: PosterCard(
-                                item: results[i],
-                                expand: true,
-                                movieLabel: t['movie']!,
-                                onPressed: () =>
-                                    AppNav.detail(context, results[i]),
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
             ),
           ],
         ),
@@ -239,125 +165,170 @@ class SearchScreen extends ConsumerWidget {
   );
 }
 
-class _Keyboard extends StatelessWidget {
-  final String script;
-  final void Function(String) onKey;
-  final VoidCallback onSpace;
-  final VoidCallback onDelete;
-  final VoidCallback onClear;
-  final String spaceLabel;
-  final String clearLabel;
-
-  const _Keyboard({
-    required this.script,
-    required this.onKey,
-    required this.onSpace,
-    required this.onDelete,
-    required this.onClear,
-    required this.spaceLabel,
-    required this.clearLabel,
+/// The search box. Highlight it and press OK to type with the TV's own
+/// keyboard (Android's IME), which also takes voice input from its mic key
+/// or the remote's mic. Up/Down or Back leave the box; the keyboard's
+/// Search key jumps to the results.
+class _SearchField extends StatefulWidget {
+  final String query;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  const _SearchField({
+    required this.query,
+    required this.hint,
+    required this.onChanged,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final keys = (script == 'ar' ? _kbAr : _kbEn).split('');
-    const cols = 6;
-    const gap = 12.0;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final keyW = (c.maxWidth - gap * (cols - 1)) / cols;
-        Widget tile(
-          String label,
-          VoidCallback onTap, {
-          bool util = false,
-          int span = 1,
-          bool autofocus = false,
-        }) => _KeyTile(
-          label: label,
-          autofocus: autofocus,
-          onPressed: onTap,
-          util: util,
-          width: keyW * span + gap * (span - 1),
-        );
-        return Directionality(
-          textDirection: script == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-          child: Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              // The page opens on the keyboard's first letter.
-              for (final (i, k) in keys.indexed)
-                tile(k, () => onKey(k), autofocus: i == 0),
-              tile(spaceLabel, onSpace, util: true, span: 2),
-              _KeyTile(
-                label: '',
-                icon: Icons.backspace_outlined,
-                onPressed: onDelete,
-                util: true,
-                width: keyW,
-              ),
-              tile(clearLabel, onClear, util: true, span: 2),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  State<_SearchField> createState() => _SearchFieldState();
 }
 
-class _KeyTile extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final VoidCallback onPressed;
-  final bool util;
-  final double width;
-  final bool autofocus;
-  const _KeyTile({
-    this.autofocus = false,
-    required this.label,
-    this.icon,
-    required this.onPressed,
-    required this.util,
-    required this.width,
-  });
+class _SearchFieldState extends State<_SearchField> {
+  final _box = FocusNode(debugLabel: 'searchBox');
+  // Not reachable by D-pad traversal: the keyboard opens only on OK, not
+  // whenever focus passes over the box.
+  late final _edit = FocusNode(
+    debugLabel: 'searchEdit',
+    skipTraversal: true,
+    onKeyEvent: _editKeys,
+  );
+  late final _ctl = TextEditingController(text: widget.query);
+
+  static bool _isOk(LogicalKeyboardKey k) =>
+      k == LogicalKeyboardKey.select ||
+      k == LogicalKeyboardKey.enter ||
+      k == LogicalKeyboardKey.numpadEnter;
+
+  bool get _editing => _edit.hasFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _box.addListener(_changed);
+    _edit.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(_SearchField old) {
+    super.didUpdateWidget(old);
+    // The query changed elsewhere (e.g. cleared): show it.
+    if (widget.query != _ctl.text) _ctl.text = widget.query;
+  }
+
+  @override
+  void dispose() {
+    _box.dispose();
+    _edit.dispose();
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _stopEditing() => _box.requestFocus();
+
+  /// Keys while typing (with the keyboard hidden, e.g. after Back): Up/Down
+  /// leave the box; OK brings the keyboard back.
+  KeyEventResult _editKeys(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown) {
+      _stopEditing();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.select) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// OK on the highlighted box starts typing (opens the keyboard).
+  KeyEventResult _boxKeys(FocusNode node, KeyEvent e) {
+    if (e is KeyDownEvent && _box.hasPrimaryFocus && _isOk(e.logicalKey)) {
+      _edit.requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _submitted(String _) {
+    // Close the keyboard and move to the first result.
+    _box.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _box.focusInDirection(TraversalDirection.down);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Focusable(
-      autofocus: autofocus,
-      onPressed: onPressed,
-      builder: (context, focused) {
-        final bg = focused
-            ? Colors.white
-            : (util ? AppColors.bg2 : AppColors.bg3);
-        final fg = focused
-            ? AppColors.onFocus
-            : (util ? AppColors.inkSoft : AppColors.ink);
-        return AnimatedScale(
-          scale: focused ? 1.06 : 1,
-          duration: const Duration(milliseconds: 130),
-          child: Container(
-            width: width,
-            height: Dims.keyH,
-            alignment: Alignment.center,
+    final focused = _box.hasFocus; // the box or its text field
+    return PopScope(
+      // Back while typing leaves the box instead of the screen.
+      canPop: !_editing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _stopEditing();
+      },
+      child: Focus(
+        focusNode: _box,
+        autofocus: true,
+        onKeyEvent: _boxKeys,
+        child: GestureDetector(
+          onTap: () => _edit.requestFocus(),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 84,
+            padding: const EdgeInsets.symmetric(horizontal: 26),
             decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(Radii.key),
-              boxShadow: focused ? FocusStyle.button : null,
+              color: AppColors.bg2,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: focused
+                    ? FocusStyle.ring
+                    : Colors.white.withValues(alpha: 0.06),
+                width: focused ? 3.5 : 2,
+              ),
             ),
-            child: icon != null
-                ? Icon(icon, size: 26, color: fg)
-                : Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: util ? 20 : 28,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search,
+                  size: 30,
+                  color: focused ? AppColors.ink : AppColors.inkMute,
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: TextField(
+                    controller: _ctl,
+                    focusNode: _edit,
+                    onChanged: widget.onChanged,
+                    onSubmitted: _submitted,
+                    textInputAction: TextInputAction.search,
+                    keyboardType: TextInputType.text,
+                    autocorrect: false,
+                    cursorColor: AppColors.primary,
+                    style: const TextStyle(
+                      fontSize: 30,
                       fontWeight: FontWeight.w800,
-                      color: fg,
+                      color: AppColors.ink,
+                    ),
+                    decoration: InputDecoration.collapsed(
+                      hintText: widget.hint,
+                      hintStyle: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.inkMute,
+                      ),
                     ),
                   ),
+                ),
+              ],
+            ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

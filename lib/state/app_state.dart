@@ -6,9 +6,11 @@ import '../i18n/strings.dart';
 
 /// Injected in main() via ProviderScope overrides after async init.
 final storageProvider = Provider<StorageService>(
-    (ref) => throw UnimplementedError('storageProvider must be overridden'));
+  (ref) => throw UnimplementedError('storageProvider must be overridden'),
+);
 final catalogProvider = Provider<CatalogService>(
-    (ref) => throw UnimplementedError('catalogProvider must be overridden'));
+  (ref) => throw UnimplementedError('catalogProvider must be overridden'),
+);
 
 /// Bumped after an import or a source switch so dependent UI rebuilds (the
 /// catalog mutates in place).
@@ -50,8 +52,9 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 }
 
-final settingsProvider =
-    NotifierProvider<SettingsNotifier, SettingsState>(SettingsNotifier.new);
+final settingsProvider = NotifierProvider<SettingsNotifier, SettingsState>(
+  SettingsNotifier.new,
+);
 
 /// Current string table + helper.
 final stringsProvider = Provider<Map<String, String>>((ref) {
@@ -72,10 +75,7 @@ class UserNotifier extends Notifier<UserState> {
 
   UserState _read() {
     final s = ref.read(storageProvider);
-    return UserState(
-      s.getWatchlistIds().toSet(),
-      s.getContinueWatching(),
-    );
+    return UserState(s.getWatchlistIds().toSet(), s.getContinueWatching());
   }
 
   bool isInList(String id) => state.watchlistIds.contains(id);
@@ -89,36 +89,39 @@ class UserNotifier extends Notifier<UserState> {
   void refresh() => state = _read();
 }
 
-final userProvider =
-    NotifierProvider<UserNotifier, UserState>(UserNotifier.new);
+final userProvider = NotifierProvider<UserNotifier, UserState>(
+  UserNotifier.new,
+);
 
 // ---------------- Browse + search transient UI state ----------------
 class BrowseState {
   final String kind; // 'tv' | 'movies' | 'mylist'
   final String? letter;
+
   /// 'en' | 'ar', or null until the user picks one (then the screen chooses:
   /// English letters for the English library, Arabic otherwise).
   final String? alphaScript;
   final String? category; // Stardima category filter (null = all)
 
-  const BrowseState(
-      {this.kind = 'tv',
-      this.letter,
-      this.alphaScript,
-      this.category});
-  BrowseState copy(
-          {String? kind,
-          String? letter,
-          bool clearLetter = false,
-          String? alphaScript,
-          String? category,
-          bool clearCategory = false}) =>
-      BrowseState(
-        kind: kind ?? this.kind,
-        letter: clearLetter ? null : (letter ?? this.letter),
-        alphaScript: alphaScript ?? this.alphaScript,
-        category: clearCategory ? null : (category ?? this.category),
-      );
+  const BrowseState({
+    this.kind = 'tv',
+    this.letter,
+    this.alphaScript,
+    this.category,
+  });
+  BrowseState copy({
+    String? kind,
+    String? letter,
+    bool clearLetter = false,
+    String? alphaScript,
+    String? category,
+    bool clearCategory = false,
+  }) => BrowseState(
+    kind: kind ?? this.kind,
+    letter: clearLetter ? null : (letter ?? this.letter),
+    alphaScript: alphaScript ?? this.alphaScript,
+    category: clearCategory ? null : (category ?? this.category),
+  );
 }
 
 class BrowseNotifier extends Notifier<BrowseState> {
@@ -126,46 +129,37 @@ class BrowseNotifier extends Notifier<BrowseState> {
   BrowseState build() => const BrowseState();
   void setKind(String k) =>
       state = state.copy(kind: k, clearLetter: true, clearCategory: true);
-  void setLetter(String? l) => state =
-      l == null ? state.copy(clearLetter: true) : state.copy(letter: l);
+  void setLetter(String? l) =>
+      state = l == null ? state.copy(clearLetter: true) : state.copy(letter: l);
   void setScript(String s) =>
       state = state.copy(alphaScript: s, clearLetter: true);
-  void setCategory(String? c) => state =
-      c == null ? state.copy(clearCategory: true) : state.copy(category: c);
+  void setCategory(String? c) => state = c == null
+      ? state.copy(clearCategory: true)
+      : state.copy(category: c);
 
   /// Clear all transient filters (used when the catalog source changes).
   void reset() => state = const BrowseState();
 }
 
-final browseProvider =
-    NotifierProvider<BrowseNotifier, BrowseState>(BrowseNotifier.new);
+final browseProvider = NotifierProvider<BrowseNotifier, BrowseState>(
+  BrowseNotifier.new,
+);
 
 class SearchState {
   final String query;
   final String filter; // all | tv | movies
-  final String kbScript; // en | ar
-  const SearchState({this.query = '', this.filter = 'all', this.kbScript = 'ar'});
-  SearchState copy({String? query, String? filter, String? kbScript}) =>
-      SearchState(
-        query: query ?? this.query,
-        filter: filter ?? this.filter,
-        kbScript: kbScript ?? this.kbScript,
-      );
+  const SearchState({this.query = '', this.filter = 'all'});
+  SearchState copy({String? query, String? filter}) =>
+      SearchState(query: query ?? this.query, filter: filter ?? this.filter);
 }
 
 class SearchNotifier extends Notifier<SearchState> {
   @override
   SearchState build() => const SearchState();
-  void type(String ch) => state = state.copy(query: state.query + ch);
-  void backspace() => state = state.copy(
-      query: state.query.isEmpty
-          ? ''
-          : state.query.substring(0, state.query.length - 1));
-  void clear() => state = state.copy(query: '');
   void setFilter(String f) => state = state.copy(filter: f);
-  void setScript(String s) => state = state.copy(kbScript: s);
   void setQuery(String q) => state = state.copy(query: q);
 }
 
-final searchProvider =
-    NotifierProvider<SearchNotifier, SearchState>(SearchNotifier.new);
+final searchProvider = NotifierProvider<SearchNotifier, SearchState>(
+  SearchNotifier.new,
+);
