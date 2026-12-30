@@ -12,6 +12,7 @@ import '../services/player_service.dart';
 import '../services/storage_service.dart';
 import '../state/app_state.dart';
 import '../theme/theme.dart';
+import '../web_demo.dart';
 import '../widgets/focusable.dart';
 import '../widgets/tv_scaler.dart';
 
@@ -70,6 +71,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   late String _pageUrl;
   late String _epLabel;
   late int _epNumber;
+
+  // Held here because dispose() saves progress too, and `ref` throws there.
+  late final StorageService _storage;
 
   int _server = 1;
   List<int> _available = const [1];
@@ -133,6 +137,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _storage = ref.read(storageProvider);
     PlayerService.instance.ensureCreated();
     _pageUrl = widget.args.pageUrl;
     _epLabel = widget.args.episodeLabel;
@@ -472,7 +477,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // would overwrite the user's saved spot before it is read (seen on a TV:
     // the 5 s save timer fired first and Resume then started from 0:00).
     if (_duration.inSeconds <= 0 || !_restored) return;
-    ref.read(storageProvider).saveProgress(ProgressEntry(
+    _storage.saveProgress(ProgressEntry(
           itemId: widget.args.itemId,
           episodeUrl: _pageUrl,
           episodeNumber: _epNumber,
@@ -583,7 +588,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   void _saveProgressComplete() {
     if (_duration.inSeconds <= 0) return;
-    ref.read(storageProvider).saveProgress(ProgressEntry(
+    _storage.saveProgress(ProgressEntry(
           itemId: widget.args.itemId,
           episodeUrl: _pageUrl,
           episodeNumber: _epNumber,
@@ -661,6 +666,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Netflix-style: stop playback the moment the player is no longer on screen.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // In a browser, 'inactive' only means the click went elsewhere on the page.
+    if (kWebDemo && state == AppLifecycleState.inactive) return;
     if (state != AppLifecycleState.resumed) {
       _saveProgress();
       _player.pause();
@@ -693,6 +700,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// control); otherwise it resets the auto-hide timer and lets navigation run.
   KeyEventResult _playerKeys(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    // Escape is Back in the browser, and Back leaves the player at once.
+    if (kWebDemo && event.logicalKey == LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
     }
     if (!_controlsShown) {

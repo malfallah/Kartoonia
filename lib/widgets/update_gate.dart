@@ -12,6 +12,7 @@ import '../navigation.dart';
 import '../services/update_service.dart';
 import '../state/app_state.dart';
 import '../theme/theme.dart';
+import '../web_demo.dart';
 
 /// Transparent wrapper that, once per app launch, checks GitHub Releases for a
 /// newer build and (if found and not skipped) prompts the user to update. It
@@ -46,7 +47,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
   @override
   void initState() {
     super.initState();
-    if (_checked) return;
+    if (_checked || kWebDemo) return; // a web page is always up to date
     _checked = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Wait until the home shell has actually replaced the splash, then let
@@ -110,7 +111,7 @@ class UpdateFlow {
       WidgetRef ref, AppRelease release) async {
     final apkUrl = release.apkUrl;
     final ctx = appNavigatorKey.currentContext;
-    if (apkUrl == null || ctx == null || !ctx.mounted) {
+    if (kWebDemo || apkUrl == null || ctx == null || !ctx.mounted) {
       launchUrl(Uri.parse(release.downloadUrl),
           mode: LaunchMode.externalApplication);
       return;

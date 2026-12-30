@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'package:flutter/services.dart' show rootBundle;
 import '../../models/content_item.dart';
+import '../../web_demo.dart';
 import 'wcoflix_config.dart';
 import 'wcoflix_domain.dart';
 import 'wcoflix_http.dart';
@@ -119,7 +120,9 @@ class WcoflixCatalog {
     try {
       final raw = await _loadAsset('assets/wcoflix_snapshot.json');
       // Decode + build off the UI isolate (models come back via Isolate.exit).
-      return await Isolate.run(() => _parseSnapshot(raw));
+      return kWebDemo
+          ? _parseSnapshot(raw)
+          : await Isolate.run(() => _parseSnapshot(raw));
     } catch (_) {
       return {};
     }
@@ -149,7 +152,8 @@ class WcoflixCatalog {
       final raw = await _loadAsset('assets/wcoflix_catalog.json');
       // 7+ MB of JSON → thousands of TmdbData objects: decoded and built OFF
       // the UI isolate (this runs while the Everything Home is on screen).
-      (art, items) = await Isolate.run(() => _parseArt(raw));
+      (art, items) =
+          kWebDemo ? _parseArt(raw) : await Isolate.run(() => _parseArt(raw));
     } catch (_) {
       // leave art empty — cards fall back to scraped thumbnails
     }
@@ -276,6 +280,7 @@ class WcoflixCatalog {
   /// Fetch a category live (deduped); stores it in [live] on success. Never
   /// throws — failures leave the snapshot in place.
   Future<void> fetchLive(String key) {
+    if (kWebDemo) return Future.value(); // the snapshot is all there is
     if (_live.containsKey(key)) return Future.value();
     return _inflight.putIfAbsent(key, () async {
       try {
@@ -311,6 +316,7 @@ class WcoflixCatalog {
   }
 
   Future<WcoSeries> seriesDetail(String url) async {
+    if (kWebDemo) return demoSeries(url);
     final hit = _seriesCache[url];
     if (hit != null) return hit;
     final html = await _fetch(url);

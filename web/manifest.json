@@ -1,0 +1,14 @@
+{
+  "name": "Kartoonia (live demo)",
+  "short_name": "Kartoonia",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0F1430",
+  "theme_color": "#0F1430",
+  "description": "Kartoonia, the Android TV cartoon app, running in your browser.",
+  "icons": [
+    { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

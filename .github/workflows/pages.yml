@@ -1,0 +1,42 @@
+name: Website
+
+# Builds the landing page and the browser demo (scripts/build_site.sh) and
+# publishes them at https://malfallah.github.io/Kartoonia/.
+# Needs Settings > Pages > Source set to "GitHub Actions" (once).
+
+on:
+  push:
+    branches: [main]
+    paths: ['lib/**', 'assets/**', 'web/**', 'site/**', 'docs/screenshots/**', 'pubspec.*', 'scripts/build_site.sh', 'scripts/web_catalogs.py', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: scripts/build_site.sh
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+      - id: deployment
+        uses: actions/deploy-pages@v4
