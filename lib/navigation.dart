@@ -5,6 +5,8 @@ import 'screens/detail_screen.dart';
 import 'screens/player_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/trailer_screen_native.dart'
+    if (dart.library.js_interop) 'screens/trailer_screen_web.dart';
 
 /// Global navigator key — lets the update prompt show dialogs without a
 /// BuildContext.
@@ -40,5 +42,5 @@ class AppNav {
       Navigator.push(c, _fade(DetailScreen(itemId: item.id, item: item)));
 
   static void player(BuildContext c, PlayerArgs args) =>
-      Navigator.push(c, _fade(PlayerScreen(args: args)));
+      Navigator.push(c, _fade(playerFor(args)));
 }

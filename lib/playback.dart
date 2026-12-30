@@ -6,6 +6,7 @@ import 'navigation.dart';
 import 'screens/player_screen.dart';
 import 'services/resume.dart';
 import 'state/app_state.dart';
+import 'web_demo.dart';
 
 /// Resolves what to play for an item and opens the player.
 /// Movies play directly; shows resume the in-progress episode or start the
@@ -27,6 +28,7 @@ void playItem(BuildContext context, WidgetRef ref, ContentItem item,
         episodeLabel: t['movie']!,
         episodeNumber: 0,
         source: item.source,
+        trailerKey: demoTrailerKey(item),
       ),
     );
     return;
@@ -55,6 +57,7 @@ void playItem(BuildContext context, WidgetRef ref, ContentItem item,
       episodeNumber: target.episodeNumber,
       episodes: show.episodes,
       source: show.source,
+      trailerKey: demoTrailerKey(show),
     ),
   );
 }

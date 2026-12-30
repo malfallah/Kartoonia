@@ -28,6 +28,9 @@ class PlayerArgs {
   final List<Episode>? episodes; // for prev/next (shows)
   final CatalogSource source;
 
+  /// Browser demo only: `tv/<id>` or `movie/<id>` on TMDB, to find the trailer.
+  final String? trailerKey;
+
   const PlayerArgs({
     required this.itemId,
     required this.pageUrl,
@@ -36,6 +39,7 @@ class PlayerArgs {
     required this.episodeNumber,
     this.episodes,
     this.source = CatalogSource.arabicToons,
+    this.trailerKey,
   });
 }
 
@@ -839,7 +843,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               style: const TextStyle(
                   fontSize: 24, color: AppColors.inkSoft, height: 1.4)),
           const SizedBox(height: 24),
-          _CtrlButton(
+          PlayerButton(
             icon: Icons.refresh,
             label: t['retry'],
             autofocus: true,
@@ -870,7 +874,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           left: Spacing.pad,
           right: Spacing.pad,
           child: Row(children: [
-            _CtrlButton(
+            PlayerButton(
                 icon: Icons.arrow_back,
                 onPressed: () => Navigator.maybePop(context)),
             const SizedBox(width: 20),
@@ -926,7 +930,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               textDirection: TextDirection.ltr,
               child: ValueListenableBuilder<Duration>(
                 valueListenable: _pos,
-                builder: (_, pos, _) => _ScrubBar(
+                builder: (_, pos, _) => PlayerScrubBar(
                 position: pos,
                 duration: _duration,
                 onSeekBy: _seekBy,
@@ -940,27 +944,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               child:
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (widget.args.episodes != null)
-                _CtrlButton(
+                PlayerButton(
                     icon: Icons.skip_previous,
                     onPressed: _hasPrev ? _prev : null),
-              _CtrlButton(
+              PlayerButton(
                   icon: Icons.replay_10,
                   onPressed: () => _seekBy(-_seekStep)),
-              _CtrlButton(
+              PlayerButton(
                 icon: _playing ? Icons.pause : Icons.play_arrow,
                 big: true,
                 focusNode: _playFocus,
                 onPressed: _togglePlay,
               ),
-              _CtrlButton(
+              PlayerButton(
                   icon: Icons.forward_10,
                   onPressed: () => _seekBy(_seekStep)),
               if (widget.args.episodes != null)
-                _CtrlButton(
+                PlayerButton(
                     icon: Icons.skip_next,
                     onPressed: _hasNext ? _next : null),
               const SizedBox(width: 26),
-              _CtrlButton(
+              PlayerButton(
                 icon: Icons.dns_outlined,
                 label: t['server'],
                 onPressed: () {
@@ -1037,7 +1041,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
             const SizedBox(height: 12),
-            _CtrlButton(
+            PlayerButton(
               icon: Icons.close,
               label: t['back'],
               onPressed: () => setState(() => _serverPanelOpen = false),
@@ -1109,13 +1113,13 @@ class _NextCard extends StatelessWidget {
                   color: AppColors.ink)),
           const SizedBox(height: 18),
           Row(children: [
-            _CtrlButton(
+            PlayerButton(
                 icon: Icons.play_arrow,
                 label: playLabel,
                 autofocus: true,
                 onPressed: onPlay),
             const SizedBox(width: 12),
-            _CtrlButton(
+            PlayerButton(
                 icon: Icons.close,
                 label: cancelLabel,
                 onPressed: onCancel),
@@ -1127,14 +1131,16 @@ class _NextCard extends StatelessWidget {
 }
 
 /// Circular / text control button (design `.ctrl`).
-class _CtrlButton extends StatelessWidget {
+/// Round (or labelled) control shared by the players.
+class PlayerButton extends StatelessWidget {
   final IconData icon;
   final String? label;
   final VoidCallback? onPressed;
   final bool big;
   final bool autofocus;
   final FocusNode? focusNode;
-  const _CtrlButton({
+  const PlayerButton({
+    super.key,
     required this.icon,
     this.label,
     this.onPressed,
@@ -1205,12 +1211,13 @@ class _CtrlButton extends StatelessWidget {
 
 /// Focusable scrub bar. D-pad LEFT/RIGHT seek ±10s (UP/DOWN move focus away);
 /// on touch, tapping or dragging anywhere along the bar seeks to that position.
-class _ScrubBar extends StatelessWidget {
+class PlayerScrubBar extends StatelessWidget {
   final Duration position;
   final Duration duration;
   final void Function(Duration) onSeekBy;
   final void Function(double fraction) onSeekToFraction;
-  const _ScrubBar({
+  const PlayerScrubBar({
+    super.key,
     required this.position,
     required this.duration,
     required this.onSeekBy,
