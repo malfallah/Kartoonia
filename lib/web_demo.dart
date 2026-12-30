@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'models/content_item.dart';
 import 'services/wcoflix/wcoflix_parsers.dart';
 
 /// Everything that is different in the browser demo
@@ -11,7 +12,8 @@ import 'services/wcoflix/wcoflix_parsers.dart';
 ///
 /// A browser can't scrape the source sites (no cross-origin access, no
 /// Referer/User-Agent control), so the demo runs the real UI over the real
-/// catalogs and plays one openly licensed clip instead of the real streams.
+/// catalogs and plays the title's official YouTube trailer instead of the real
+/// streams, or one openly licensed clip when it has none.
 const bool kWebDemo = kIsWeb;
 
 /// Shown in the player header and the server picker, which doubles as the
@@ -26,6 +28,15 @@ String demoClipUrl() => Uri.base.resolve('demo/big-buck-bunny.mp4').toString();
 WcoSeries demoSeries(String pageUrl) => WcoSeries(null, '', [
       for (var i = 1; i <= 6; i++) WcoLink('$pageUrl/demo-$i', 'Demo Episode $i'),
     ]);
+
+/// The title's key in demo/trailers.json (see scripts/fetch_trailers.py), or
+/// null when it has no trustworthy TMDB match.
+String? demoTrailerKey(ContentItem item) {
+  final id = item.tmdbId;
+  if (!kWebDemo || id == null) return null;
+  final type = item.tmdb?.mediaType ?? '';
+  return '${type.isNotEmpty ? type : (item is Movie ? 'movie' : 'tv')}/$id';
+}
 
 /// Only TMDB serves its images to other origins; the rest would just fail.
 bool demoCanLoadImage(String url) => url.contains('image.tmdb.org');
