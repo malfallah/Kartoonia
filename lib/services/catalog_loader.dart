@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/carateen_adapter.dart';
@@ -28,6 +29,8 @@ class ParsedCatalog {
 Future<ParsedCatalog> loadCatalogModels(CatalogSource src) async {
   final data = await rootBundle.load(src.assetPath);
   final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  // Browsers have no isolates; there the parse runs behind the splash.
+  if (kIsWeb) return _parseCatalog(src, bytes);
   return Isolate.run(() => _parseCatalog(src, bytes));
 }
 

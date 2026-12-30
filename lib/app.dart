@@ -4,6 +4,7 @@ import 'navigation.dart';
 import 'screens/splash_screen.dart';
 import 'state/app_state.dart';
 import 'theme/theme.dart';
+import 'web_demo.dart';
 import 'widgets/update_gate.dart';
 
 class KartooniaApp extends ConsumerWidget {
@@ -17,6 +18,8 @@ class KartooniaApp extends ConsumerWidget {
       navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      shortcuts: demoShortcuts,
+      scrollBehavior: kWebDemo ? const DemoScrollBehavior() : null,
       home: const SplashScreen(),
       builder: (context, child) {
         // Direction follows the chosen language. The Material provides a proper
@@ -26,13 +29,16 @@ class KartooniaApp extends ConsumerWidget {
         // NOTE: the 1920×1080 design-canvas scaling is applied per-screen (in
         // ScreenShell / Splash), NOT globally — so the full-screen video
         // surface renders at native size instead of inside a transform.
-        return Directionality(
+        final app = Directionality(
           textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
           child: Material(
             type: MaterialType.transparency,
             child: UpdateGate(child: child ?? const SizedBox.shrink()),
           ),
         );
+        return kWebDemo
+            ? DemoBackKey(navigatorKey: appNavigatorKey, child: app)
+            : app;
       },
     );
   }

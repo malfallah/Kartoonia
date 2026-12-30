@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'device_perf.dart';
+import 'mpv_property_web.dart' if (dart.library.io) 'mpv_property_native.dart';
 
 /// The app's ONE and ONLY video player.
 ///
@@ -91,20 +92,17 @@ class PlayerService {
     // "Auto" lands on the best quality with no manual track switch. Set once on
     // the long-lived shared player; it survives every open(). Fire-and-forget —
     // a native property nudge that must not block player creation.
-    final platform = p.platform;
-    if (platform is NativePlayer) {
-      // Low-spec boxes (weak decoder / Wi-Fi) default to a mid HLS variant
-      // (~720p-class, 4 Mbps) instead of the master playlist's top entry —
-      // forcing max there stuttered mid-episode. The in-player resolution
-      // picker still lets the user select any variant manually.
-      platform.setProperty(
-          'hls-bitrate', DevicePerf.lowSpec ? '4000000' : 'max');
-      // Prefer the Arabic audio rendition on multi-language streams (some
-      // Stardima HLS masters carry several). Restores what the Python
-      // prototype did with VLC's --audio-language; ExoPlayer couldn't, libmpv
-      // can. Streams without an Arabic track just play their default.
-      platform.setProperty('alang', 'ara,ar');
-    }
+    // Low-spec boxes (weak decoder / Wi-Fi) default to a mid HLS variant
+    // (~720p-class, 4 Mbps) instead of the master playlist's top entry —
+    // forcing max there stuttered mid-episode. The in-player resolution
+    // picker still lets the user select any variant manually.
+    setMpvProperty(
+        p, 'hls-bitrate', DevicePerf.lowSpec ? '4000000' : 'max');
+    // Prefer the Arabic audio rendition on multi-language streams (some
+    // Stardima HLS masters carry several). Restores what the Python
+    // prototype did with VLC's --audio-language; ExoPlayer couldn't, libmpv
+    // can. Streams without an Arabic track just play their default.
+    setMpvProperty(p, 'alang', 'ara,ar');
   }
 
   /// Render config for the shared [VideoController].

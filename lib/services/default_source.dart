@@ -1,5 +1,6 @@
 import '../models/catalog_source.dart';
 import '../models/content_item.dart';
+import '../web_demo.dart';
 import 'storage_service.dart';
 
 /// The source a detail screen preselects for a title, shared by the TV and
@@ -15,7 +16,10 @@ CatalogSource defaultSourceFor(
   for (final a in alts) {
     if (storage.progressForItem(a.id) > 0) return a.source;
   }
-  if (base is Show &&
+  // (In the browser demo every source plays the same clip, and Carateen's
+  // artwork can't load there, so keep the title's own page.)
+  if (!kWebDemo &&
+      base is Show &&
       (base.source == CatalogSource.carateen ||
           alts.any((a) => a.source == CatalogSource.carateen))) {
     return CatalogSource.carateen;

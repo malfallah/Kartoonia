@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../theme/theme.dart';
 import '../utils/image_urls.dart';
+import '../web_demo.dart';
 
 /// Network image for catalog art. arabic-toons CDN images get the required
 /// Referer header; TMDB images load directly. If the primary URL fails (e.g. a
@@ -34,7 +35,9 @@ class CatalogImage extends StatelessWidget {
         ),
       );
 
-  Widget _image(String u, {Widget Function()? onError}) => LayoutBuilder(
+  Widget _image(String u, {Widget Function()? onError}) {
+    if (kWebDemo && !demoCanLoadImage(u)) return (onError ?? _placeholder)();
+    return LayoutBuilder(
         builder: (context, constraints) {
           // Decode at the size we actually paint, in PHYSICAL pixels, not the
           // source's native resolution: full-size bitmaps bloat memory and
@@ -66,6 +69,7 @@ class CatalogImage extends StatelessWidget {
           );
         },
       );
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -10,7 +10,7 @@
 ![Android TV](https://img.shields.io/badge/Android%20TV%20%2F%20Google%20TV-Android%2011%2B-3ddc84)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-ffa23a)
 
-**[Download the APK](https://github.com/malfallah/Kartoonia/releases/latest/download/Kartoonia.apk)** · Downloader code **`6954638`** · [All releases](https://github.com/malfallah/Kartoonia/releases)
+**[Try it in your browser](https://malfallah.github.io/Kartoonia/)** · **[Download the APK](https://github.com/malfallah/Kartoonia/releases/latest/download/Kartoonia.apk)** · Downloader code **`6954638`** · [All releases](https://github.com/malfallah/Kartoonia/releases)
 
 <img src="docs/screenshots/home.jpg" alt="Kartoonia home screen" width="100%" />
 
@@ -174,6 +174,10 @@ The tests cover every source's parsers and resolvers, the catalog merge and cros
 ### Release
 
 Bump `version:` in `pubspec.yaml`, then push a matching tag (`v4.1.0` for `4.1.0+35`). `.github/workflows/release.yml` checks the tag against the version, runs the tests, builds `Kartoonia.apk` and publishes the GitHub Release the app's updater reads.
+
+### Website and browser demo
+
+`scripts/build_site.sh` builds the landing page (`site/`) plus this same app compiled for the browser into `build/site`, and `.github/workflows/pages.yml` publishes it on every push to `main` (set **Settings → Pages → Source** to **GitHub Actions** once). Browsers can't reach the source sites, so the demo plays one open-licensed clip for every title; everything specific to it is in `lib/web_demo.dart`.
 
 ### Project layout
 
