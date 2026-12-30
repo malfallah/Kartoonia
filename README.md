@@ -177,7 +177,7 @@ Bump `version:` in `pubspec.yaml`, then push a matching tag (`v4.1.0` for `4.1.0
 
 ### Website and browser demo
 
-`scripts/build_site.sh` builds the landing page (`site/`) plus this same app compiled for the browser into `build/site`, and `.github/workflows/pages.yml` publishes it on every push to `main` (set **Settings → Pages → Source** to **GitHub Actions** once). Browsers can't reach the source sites, so the demo plays each title's official YouTube trailer (`web/demo/trailers.json`, refreshed with `scripts/fetch_trailers.py` and a TMDB key), or one open-licensed clip when there isn't one; everything specific to it is in `lib/web_demo.dart`.
+`scripts/build_site.sh` builds the landing page (`site/`) plus this same app compiled for the browser into `build/site`, and `.github/workflows/pages.yml` publishes it on every push to `main` (set **Settings → Pages → Source** to **GitHub Actions** once). Browsers can't reach the source sites, so the demo plays each title's YouTube trailer (`web/demo/trailers.json`, refreshed with `scripts/fetch_trailers.py` and a TMDB key); everything specific to it is in `lib/web_demo.dart`.
 
 ### Project layout
 

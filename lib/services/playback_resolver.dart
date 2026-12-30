@@ -1,5 +1,4 @@
 import '../models/catalog_source.dart';
-import '../web_demo.dart';
 import 'carateen_resolver.dart';
 import 'stardima_resolver.dart';
 import 'token_service.dart';
@@ -36,12 +35,6 @@ Future<List<PlayableServer>> resolvePlayback(
   CatalogSource source,
   String pageOrPlayUrl,
 ) async {
-  if (kWebDemo) {
-    return [
-      PlayableServer(
-          number: 1, label: kDemoClipLabel, url: demoClipUrl(), headers: const {}),
-    ];
-  }
   switch (source) {
     case CatalogSource.arabicToons:
       final servers = await fetchFreshTokens(pageOrPlayUrl);

@@ -22,7 +22,7 @@ function powerOn() {
   tv = document.createElement('iframe');
   tv.src = 'app/';
   tv.title = 'Kartoonia live demo';
-  tv.allow = 'autoplay; fullscreen';
+  tv.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
   tv.addEventListener('load', () => tv?.contentWindow.focus());
   screenEl.prepend(tv);
   screenEl.classList.add('on');

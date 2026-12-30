@@ -12,16 +12,8 @@ import 'services/wcoflix/wcoflix_parsers.dart';
 ///
 /// A browser can't scrape the source sites (no cross-origin access, no
 /// Referer/User-Agent control), so the demo runs the real UI over the real
-/// catalogs and plays the title's official YouTube trailer instead of the real
-/// streams, or one openly licensed clip when it has none.
+/// catalogs and plays the title's YouTube trailer instead of the real streams.
 const bool kWebDemo = kIsWeb;
-
-/// Shown in the player header and the server picker, which doubles as the
-/// attribution the clip's licence asks for.
-const kDemoClipLabel = 'Big Buck Bunny © Blender Foundation, CC BY 3.0 (demo)';
-
-/// The bundled clip, resolved against the page so it works under any path.
-String demoClipUrl() => Uri.base.resolve('demo/big-buck-bunny.mp4').toString();
 
 /// English titles load their episodes from the live site; the demo stands in
 /// a few clearly named episodes.
@@ -29,13 +21,16 @@ WcoSeries demoSeries(String pageUrl) => WcoSeries(null, '', [
       for (var i = 1; i <= 6; i++) WcoLink('$pageUrl/demo-$i', 'Demo Episode $i'),
     ]);
 
-/// The title's key in demo/trailers.json (see scripts/fetch_trailers.py), or
-/// null when it has no trustworthy TMDB match.
-String? demoTrailerKey(ContentItem item) {
-  final id = item.tmdbId;
-  if (!kWebDemo || id == null) return null;
-  final type = item.tmdb?.mediaType ?? '';
-  return '${type.isNotEmpty ? type : (item is Movie ? 'movie' : 'tv')}/$id';
+/// Where to look for a trailer in demo/trailers.json (made by
+/// scripts/fetch_trailers.py): the title itself, then its copies on the other
+/// sources, since not every copy has a TMDB match.
+List<String> demoTrailerKeys(ContentItem item, List<ContentItem> copies) {
+  if (!kWebDemo) return const [];
+  return {
+    for (final i in [item, ...copies])
+      if (i.tmdbId != null)
+        '${(i.tmdb?.mediaType ?? '').isNotEmpty ? i.tmdb!.mediaType : (i is Movie ? 'movie' : 'tv')}/${i.tmdbId}',
+  }.toList();
 }
 
 /// Only TMDB serves its images to other origins; the rest would just fail.

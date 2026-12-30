@@ -12,7 +12,6 @@ import '../services/player_service.dart';
 import '../services/storage_service.dart';
 import '../state/app_state.dart';
 import '../theme/theme.dart';
-import '../web_demo.dart';
 import '../widgets/focusable.dart';
 import '../widgets/tv_scaler.dart';
 
@@ -28,8 +27,9 @@ class PlayerArgs {
   final List<Episode>? episodes; // for prev/next (shows)
   final CatalogSource source;
 
-  /// Browser demo only: `tv/<id>` or `movie/<id>` on TMDB, to find the trailer.
-  final String? trailerKey;
+  /// Browser demo only: where to look for the title's trailer, best first
+  /// (`tv/<id>` or `movie/<id>` on TMDB).
+  final List<String> trailerKeys;
 
   const PlayerArgs({
     required this.itemId,
@@ -39,7 +39,7 @@ class PlayerArgs {
     required this.episodeNumber,
     this.episodes,
     this.source = CatalogSource.arabicToons,
-    this.trailerKey,
+    this.trailerKeys = const [],
   });
 }
 
@@ -670,8 +670,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Netflix-style: stop playback the moment the player is no longer on screen.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // In a browser, 'inactive' only means the click went elsewhere on the page.
-    if (kWebDemo && state == AppLifecycleState.inactive) return;
     if (state != AppLifecycleState.resumed) {
       _saveProgress();
       _player.pause();
@@ -704,10 +702,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// control); otherwise it resets the auto-hide timer and lets navigation run.
   KeyEventResult _playerKeys(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    // Escape is Back in the browser, and Back leaves the player at once.
-    if (kWebDemo && event.logicalKey == LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
     }
     if (!_controlsShown) {
@@ -843,7 +837,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               style: const TextStyle(
                   fontSize: 24, color: AppColors.inkSoft, height: 1.4)),
           const SizedBox(height: 24),
-          PlayerButton(
+          _CtrlButton(
             icon: Icons.refresh,
             label: t['retry'],
             autofocus: true,
@@ -874,7 +868,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           left: Spacing.pad,
           right: Spacing.pad,
           child: Row(children: [
-            PlayerButton(
+            _CtrlButton(
                 icon: Icons.arrow_back,
                 onPressed: () => Navigator.maybePop(context)),
             const SizedBox(width: 20),
@@ -930,7 +924,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               textDirection: TextDirection.ltr,
               child: ValueListenableBuilder<Duration>(
                 valueListenable: _pos,
-                builder: (_, pos, _) => PlayerScrubBar(
+                builder: (_, pos, _) => _ScrubBar(
                 position: pos,
                 duration: _duration,
                 onSeekBy: _seekBy,
@@ -944,27 +938,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               child:
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (widget.args.episodes != null)
-                PlayerButton(
+                _CtrlButton(
                     icon: Icons.skip_previous,
                     onPressed: _hasPrev ? _prev : null),
-              PlayerButton(
+              _CtrlButton(
                   icon: Icons.replay_10,
                   onPressed: () => _seekBy(-_seekStep)),
-              PlayerButton(
+              _CtrlButton(
                 icon: _playing ? Icons.pause : Icons.play_arrow,
                 big: true,
                 focusNode: _playFocus,
                 onPressed: _togglePlay,
               ),
-              PlayerButton(
+              _CtrlButton(
                   icon: Icons.forward_10,
                   onPressed: () => _seekBy(_seekStep)),
               if (widget.args.episodes != null)
-                PlayerButton(
+                _CtrlButton(
                     icon: Icons.skip_next,
                     onPressed: _hasNext ? _next : null),
               const SizedBox(width: 26),
-              PlayerButton(
+              _CtrlButton(
                 icon: Icons.dns_outlined,
                 label: t['server'],
                 onPressed: () {
@@ -1041,7 +1035,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
             const SizedBox(height: 12),
-            PlayerButton(
+            _CtrlButton(
               icon: Icons.close,
               label: t['back'],
               onPressed: () => setState(() => _serverPanelOpen = false),
@@ -1113,13 +1107,13 @@ class _NextCard extends StatelessWidget {
                   color: AppColors.ink)),
           const SizedBox(height: 18),
           Row(children: [
-            PlayerButton(
+            _CtrlButton(
                 icon: Icons.play_arrow,
                 label: playLabel,
                 autofocus: true,
                 onPressed: onPlay),
             const SizedBox(width: 12),
-            PlayerButton(
+            _CtrlButton(
                 icon: Icons.close,
                 label: cancelLabel,
                 onPressed: onCancel),
@@ -1131,16 +1125,14 @@ class _NextCard extends StatelessWidget {
 }
 
 /// Circular / text control button (design `.ctrl`).
-/// Round (or labelled) control shared by the players.
-class PlayerButton extends StatelessWidget {
+class _CtrlButton extends StatelessWidget {
   final IconData icon;
   final String? label;
   final VoidCallback? onPressed;
   final bool big;
   final bool autofocus;
   final FocusNode? focusNode;
-  const PlayerButton({
-    super.key,
+  const _CtrlButton({
     required this.icon,
     this.label,
     this.onPressed,
@@ -1211,13 +1203,12 @@ class PlayerButton extends StatelessWidget {
 
 /// Focusable scrub bar. D-pad LEFT/RIGHT seek ±10s (UP/DOWN move focus away);
 /// on touch, tapping or dragging anywhere along the bar seeks to that position.
-class PlayerScrubBar extends StatelessWidget {
+class _ScrubBar extends StatelessWidget {
   final Duration position;
   final Duration duration;
   final void Function(Duration) onSeekBy;
   final void Function(double fraction) onSeekToFraction;
-  const PlayerScrubBar({
-    super.key,
+  const _ScrubBar({
     required this.position,
     required this.duration,
     required this.onSeekBy,

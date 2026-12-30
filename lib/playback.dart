@@ -28,7 +28,8 @@ void playItem(BuildContext context, WidgetRef ref, ContentItem item,
         episodeLabel: t['movie']!,
         episodeNumber: 0,
         source: item.source,
-        trailerKey: demoTrailerKey(item),
+        trailerKeys: demoTrailerKeys(
+            item, ref.read(catalogProvider).alternatesFor(item)),
       ),
     );
     return;
@@ -57,7 +58,8 @@ void playItem(BuildContext context, WidgetRef ref, ContentItem item,
       episodeNumber: target.episodeNumber,
       episodes: show.episodes,
       source: show.source,
-      trailerKey: demoTrailerKey(show),
+      trailerKeys: demoTrailerKeys(
+          show, ref.read(catalogProvider).alternatesFor(show)),
     ),
   );
 }

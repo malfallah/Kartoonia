@@ -16,7 +16,7 @@ CatalogSource defaultSourceFor(
   for (final a in alts) {
     if (storage.progressForItem(a.id) > 0) return a.source;
   }
-  // (In the browser demo every source plays the same clip, and Carateen's
+  // (In the browser demo every source plays the same trailer, and Carateen's
   // artwork can't load there, so keep the title's own page.)
   if (!kWebDemo &&
       base is Show &&
